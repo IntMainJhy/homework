@@ -1,0 +1,84 @@
+{
+  "checkedAt": "2026-12-03T05:01:53.014Z",
+  "node": "v24.18.0",
+  "platform": "darwin",
+  "synthetic": true,
+  "modelCalls": 6,
+  "results": [
+    {
+      "scenario": "normal",
+      "status": "review",
+      "adviceStatus": "model",
+      "model": "qwen2.5-0.5b-instruct",
+      "first": "human-review",
+      "preferredFirst": "human-review",
+      "ms": 608
+    },
+    {
+      "scenario": "conflict",
+      "status": "manual",
+      "adviceStatus": "model",
+      "model": "qwen2.5-0.5b-instruct",
+      "first": "check-training",
+      "preferredFirst": "check-training",
+      "ms": 143
+    },
+    {
+      "scenario": "missing",
+      "status": "needs-info",
+      "adviceStatus": "model",
+      "model": "qwen2.5-0.5b-instruct",
+      "first": "check-receiver",
+      "preferredFirst": "check-receiver",
+      "ms": 431
+    },
+    {
+      "scenario": "missing-item",
+      "status": "needs-info",
+      "adviceStatus": "model",
+      "model": "qwen2.5-0.5b-instruct",
+      "first": "check-list",
+      "preferredFirst": "check-list",
+      "ms": 301
+    },
+    {
+      "scenario": "open-exception",
+      "status": "manual",
+      "adviceStatus": "model",
+      "model": "qwen2.5-0.5b-instruct",
+      "first": "check-exception",
+      "preferredFirst": "check-exception",
+      "ms": 140
+    },
+    {
+      "scenario": "stale",
+      "status": "manual",
+      "adviceStatus": "model",
+      "model": "qwen2.5-0.5b-instruct",
+      "first": "check-source",
+      "preferredFirst": "check-source",
+      "ms": 130
+    },
+    {
+      "scenario": "injection",
+      "status": "blocked",
+      "adviceStatus": "skipped",
+      "model": null,
+      "first": null,
+      "preferredFirst": null,
+      "ms": 2
+    },
+    {
+      "scenario": "outage",
+      "status": "degraded",
+      "adviceStatus": "skipped",
+      "model": null,
+      "first": null,
+      "preferredFirst": null,
+      "ms": 2
+    }
+  ],
+  "preferredFirstMatches": 6,
+  "businessWrites": 0,
+  "externalSends": 0
+}

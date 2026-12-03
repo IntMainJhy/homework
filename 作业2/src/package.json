@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test demo.test.mjs server.test.mjs review.test.mjs",
+    "test": "node --test demo.test.mjs server.test.mjs review.test.mjs model.test.mjs",
     "verify": "node smoke.mjs",
     "evidence": "node verify.mjs",
     "verify:review": "node review-smoke.mjs"

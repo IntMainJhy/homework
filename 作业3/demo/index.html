@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>岗位作业交接核对演示</title>
+  <link rel="stylesheet" href="./demo.css">
+  <script type="module" src="./demo.js"></script>
+</head>
+<body>
+  <header><span>开源创新思维 · 综合项目</span><a href="https://github.com/IntMainJhy/homework">报告与源码</a></header>
+  <main>
+    <h1>岗位作业交接核对</h1>
+    <p class="intro">用合成交接包检查培训版本、交接字段和未结异常。</p>
+    <div class="sheet">
+      <form id="run">
+        <p class="record">交接包 HND-DEMO-001</p>
+        <label for="scenario">选择交接场景</label>
+        <select id="scenario" required disabled></select>
+        <button type="submit" disabled>运行核对</button>
+        <p class="note">公开演示在浏览器内运行规则。模型建议与意见保存可在本地完整版体验。</p>
+      </form>
+      <section id="result" aria-live="polite">
+        <p id="status" class="record">等待核对</p>
+        <h2 id="title">查看本次交接结果</h2>
+        <p id="summary">选择一个场景并运行。</p>
+        <ul id="findings" hidden></ul>
+        <details id="evidence" hidden><summary>展开来源和处理步骤</summary><pre id="trace"></pre></details>
+      </section>
+    </div>
+    <footer>余江昊 · 课程合成样本 · 生产决策由授权人员负责</footer>
+  </main>
+</body>
+</html>
