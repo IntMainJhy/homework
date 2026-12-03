@@ -13,7 +13,7 @@
 | 成本、报价和回本测算 | [报价与 ROI 测算](作业3/报价与ROI测算.md) · [练 1 与练 2 工作簿](作业2/练1与练2-成本拆解及人天单价.xlsx) |
 | 业务资料、调研和项目一页纸 | [作业二](作业2/README.md) · [项目一页纸](作业2/项目一页纸.xlsx) |
 | 人工复核方案、接口与历史验收 | [作业三](作业3/README.md) |
-| 变更与问题跟踪 | [整改 Issue #1](https://github.com/IntMainJhy/homework/issues/1) |
+| 变更与问题跟踪 | [整改 Issue #1](https://github.com/IntMainJhy/homework/issues/1) · [交付 PR #2](https://github.com/IntMainJhy/homework/pull/2) |
 
 ## 运行和验证
 
@@ -31,6 +31,6 @@ npm --prefix 作业2/src test
 node 作业2/src/verify.mjs 作业2/work-evidence/review-dec03
 ```
 
-公开演示使用同一套规则处理合成样本。完整服务仅在本机监听。演示身份可自报，JSONL 日志适用于单进程课堂验证。真实企业数据、生产鉴权、外部通知、审批和设备动作均在交付范围外。
+[GitHub Pages 公开演示](https://intmainjhy.github.io/homework/)使用同一套规则处理合成样本。包含模型与复核持久化的完整服务仅在本机监听。演示身份可自报，JSONL 日志适用于单进程课堂验证。真实企业数据、生产鉴权、外部通知、审批和设备动作均在交付范围外。
 
 [第三方来源与许可说明](THIRD_PARTY_NOTICES.md)
