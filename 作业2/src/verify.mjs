@@ -15,10 +15,11 @@ assert.notEqual(target, assignment, '请使用独立证据子目录'); // 不把
 await mkdir(target, { recursive: true }); // 仅创建用户指定的证据目录。
 const config = await loadConfig(); // 配置错误直接失败。
 const context = { config, readSnapshot: createSnapshotReader(config) }; // 延迟加载合成数据。
-const files = ['config.yaml', 'config.mjs', 'response.mjs', 'data/handover.json', 'runtime.js', 'app.js', 'style.css', 'server.mjs', 'demo.test.mjs', 'server.test.mjs', 'smoke.mjs', 'package.json', 'package-lock.json', 'index.html', 'verify.mjs', 'review.mjs', 'review.test.mjs', 'review-smoke.mjs']; // 第一阶段有效源码清单。
+const files = ['config.yaml', 'config.mjs', 'objects.mjs', 'response.mjs', 'data/handover.json', 'runtime.js', 'app.js', 'style.css', 'server.mjs', 'demo.test.mjs', 'server.test.mjs', 'smoke.mjs', 'package.json', 'package-lock.json', 'index.html', 'verify.mjs', 'review.mjs', 'review.test.mjs', 'review-smoke.mjs', 'model.mjs', 'model.test.mjs', 'model-smoke.mjs', 'build-demo.mjs'];
 const sourceHashes = {}; // 动态计算哈希，不复制历史值。
 for (const file of files) sourceHashes[file] = createHash('sha256').update(await readFile(join(here, file))).digest('hex'); // 保存每份有效文件的指纹。
-const suite = spawnSync(process.execPath, ['--test', '--test-reporter=tap', join(here, 'demo.test.mjs'), join(here, 'server.test.mjs'), join(here, 'review.test.mjs')], { encoding: 'utf8' }); // 同时运行规则和 HTTP 测试。
+const tests = files.filter(file => file.endsWith('.test.mjs')).map(file => join(here, file));
+const suite = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...tests], { encoding: 'utf8' });
 await writeFile(join(target, '自动测试日志.txt'), (suite.stdout ?? '') + (suite.stderr ?? '')); // 仅保存测试摘要，不记录业务任务原文。
 assert.equal(suite.status, 0, '自动测试失败，请检查输出目录日志'); // 测试失败不生成伪成功证据。
 const testCount = Number(suite.stdout.match(/^# tests (\d+)$/m)?.[1]); // 从 TAP 提取实际数量。

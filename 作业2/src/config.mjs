@@ -2,11 +2,9 @@ import { readFile, realpath } from 'node:fs/promises'; // 使用原生异步文�
 import { dirname, resolve, sep } from 'node:path'; // 校验数据目录边界。
 import { fileURLToPath } from 'node:url'; // 将模块地址转换为本地路径。
 import { parse } from 'yaml'; // 唯一新增依赖，仅解析配置。
+import { isObject } from './objects.mjs';
+export { isObject };
 export const CONFIG_PATH = fileURLToPath(new URL('./config.yaml', import.meta.url)); // 固定唯一配置入口。
-/** 校验普通对象；入参为待检查值；出参为布尔值；非法值返回 false。 */
-export function isObject(value) { // 数组和空值不能充当契约对象。
-  return value !== null && typeof value === 'object' && !Array.isArray(value); // 显式拒绝宽松类型转换。
-} // 结束对象检查。
 /** 校验配置；入参为解析后的配置对象；出参为原对象；无效时抛出不含配置原文的异常。 */
 export function validateConfig(config) { // 启动前检查，不回退到隐藏默认配置。
   if (!isObject(config)) throw new Error('CONFIG_INVALID：配置必须是对象'); // 空配置停止启动。

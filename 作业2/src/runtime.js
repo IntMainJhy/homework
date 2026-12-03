@@ -1,4 +1,4 @@
-import { isObject } from './config.mjs'; // 复用输入对象检查，不加载业务数据。
+import { isObject } from './objects.mjs';
 export const demoScenarios = [ // 演练场景属于固定契约，不是可执行用户指令。
   ['normal', '正常交接'], ['missing', '接收人缺失'], ['conflict', '培训版本冲突'], // 基础业务场景。
   ['unconfirmed', '培训尚未确认'], ['missing-item', '检查项漏记'], ['open-exception', '异常未关闭'], // 人工复核场景。
