@@ -16,7 +16,7 @@ await mkdir(target, { recursive: true });
 for (const file of ['index.html', 'demo.css', 'demo.js']) {
   await cp(new URL('../../作业3/demo/' + file, import.meta.url), resolve(target, file));
 }
-for (const file of ['runtime.js', 'objects.mjs']) {
+for (const file of ['runtime.js', 'objects.mjs', 'review-policy.mjs']) {
   await cp(new URL(file, import.meta.url), resolve(target, file));
 }
 await writeFile(resolve(target, 'sample.json'), JSON.stringify({ config: sampleConfig, snapshot }));

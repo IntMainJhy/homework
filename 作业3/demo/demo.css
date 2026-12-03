@@ -7,8 +7,8 @@ main { width: min(1050px, 88%); margin: 8vh auto 0; }
 h1 { font-family: "Songti SC", "Noto Serif CJK SC", serif; font-size: clamp(2rem, 6vw, 4.3rem); margin: 0; line-height: 1.2; letter-spacing: -.035em; }
 .intro { margin: .8rem 0 2.45rem; color: #354d52; }
 .sheet { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); background: #f8faf7; border: 1px solid #aebfbb; border-top: 5px solid #0c615b; }
-form, #result { padding: clamp(1.15rem, 4vw, 2.6rem); min-width: 0; }
-form { border-right: 1px solid #aebfbb; }
+#run, #result { padding: clamp(1.15rem, 4vw, 2.6rem); min-width: 0; }
+#run { border-right: 1px solid #aebfbb; }
 .record { margin: 0 0 1.2rem; font-weight: 700; color: #0c615b; }
 #result[data-status="manual"] .record, #result[data-status="blocked"] .record { color: #854719; }
 label, select, button { display: block; }
@@ -22,8 +22,11 @@ button:disabled { opacity: .55; cursor: default; }
 h2 { margin: .2rem 0; line-height: 1.35; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: #e9efed; }
 footer { margin: 1.25rem 0 2rem; }
+.review { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #aebfbb; }
+.review h3 { margin-top: 0; }
+.confirm { margin-top: .85rem; display: flex; align-items: baseline; gap: .5rem; }
 @media (max-width: 640px) {
   main { margin-top: 5vh; }
   .sheet { grid-template-columns: 1fr; }
-  form { border-right: 0; border-bottom: 1px solid #aebfbb; }
+  #run { border-right: 0; border-bottom: 1px solid #aebfbb; }
 }

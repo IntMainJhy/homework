@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createReviewAdvisor } from './model.mjs';
+import { createReviewAdvisor, reviewActions } from './model.mjs';
+import { loadConfig, createSnapshotReader } from './config.mjs';
+import { runProjectDemo } from './runtime.js';
 
 const result = {
   findingCode: 'missing-information',
-  details: ['接收人缺失'],
+  status: 'needs-info',
+  missingFields: { training: false, receiver: true, checklist: false },
+  details: ['界面文案可独立修改'],
   sources: [{ excerpt: 'should-never-be-sent' }],
 };
 const complete = (value, finish = 'stop') => Response.json({
@@ -41,9 +45,19 @@ test('模型：关闭、拒绝和来源故障不触发模型', async () => {
   const fetchModel = async () => assert.fail('不得调用模型');
   assert.equal((await createReviewAdvisor({ fetchModel })(result)).status, 'skipped');
   const advise = createReviewAdvisor({ enabled: true, fetchModel });
-  for (const input of [{ ...result, sources: [] }, { ...result, findingCode: 'unknown' }]) {
+  for (const input of [{ ...result, sources: [] }, { ...result, status: 'blocked' }, { ...result, findingCode: 'unknown' }]) {
     assert.equal((await advise(input)).status, 'skipped');
   }
+});
+
+test('规则到模型：并发缺失保留每个候选，排序不读取界面文案', async () => {
+  const config = await loadConfig();
+  const output = await runProjectDemo(config.project.projectId, {
+    identity: config.access.identity, trainingState: 'missing', receiver: '', completedItems: [],
+  }, { config, readSnapshot: createSnapshotReader(config) });
+  assert.equal(output.status, 'needs-info');
+  assert.deepEqual(output.missingFields, { training: true, receiver: true, checklist: true });
+  assert.deepEqual(reviewActions({ ...output, details: [] }), ['check-list', 'check-training', 'check-receiver', 'human-review']);
 });
 
 test('模型：超时与并发走规则建议，释放后可继续', async () => {

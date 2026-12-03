@@ -3,7 +3,8 @@ import { dirname, resolve } from 'node:path'; // 限定本地审计位置。
 import { createHash, randomUUID } from 'node:crypto'; // 原生哈希及唯一编号。
 import { CONFIG_PATH, isObject } from './config.mjs'; // 共享唯一配置及对象检查。
 import { getDemoProduct } from './runtime.js'; // 重放时验证来源仍符合合成契约。
-export const opinions = [['acknowledged', '已人工核阅资料'], ['needs-info', '要求补充资料'], ['escalated', '转人工协调']]; // 记录意见，不包含通过或放行。
+import { opinions } from './review-policy.mjs';
+export { opinions };
 export const reasons = [['evidence-reviewed', '已查看本草稿证据'], ['version-conflict', '版本存在冲突'], ['missing-record', '资料或检查项缺失'], ['open-exception', '仍有未结异常'], ['source-stale', '来源时效需核实'], ['scope-question', '适用范围需人工确认']]; // 预定义中文意见，避免保存个人信息。
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i; // 仅接受 UUID v4。
 const genesis = '0'.repeat(64); // 明确哈希链的起点，不含秘密。

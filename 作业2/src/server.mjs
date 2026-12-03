@@ -7,6 +7,7 @@ import { accessError, getDemoProduct, runProjectDemo, evaluateProjectDemo, demoS
 import { createReviewStore, validateReview, opinions, reasons } from './review.mjs'; // 本地合成意见记录与追溯。
 import { success, failure } from './response.mjs'; // 统一响应。
 import { createReviewAdvisor } from './model.mjs';
+import { canReview } from './review-policy.mjs';
 const staticFiles = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['index.html', 'text/html']], ['/app.js', ['app.js', 'text/javascript']], ['/style.css', ['style.css', 'text/css']]]); // 不发布配置、数据或服务端源码。
 /** 创建公开错误；入参为状态、错误码和中文信息；出参为 Error；不携带内部原文。 */
 function requestError(status, code, message) { // 只允许受控信息返回客户端。
@@ -105,7 +106,7 @@ export function createDemoServer(config, readSnapshot = createSnapshotReader(con
         return; // 完成评估响应。
       } // 结束评估分支。
       const result = await runProjectDemo(body.projectId, body.input, context); // 保持原有业务状态及只读边界。
-      const tracking = result.sources.length === 1 && ['review', 'manual', 'needs-info'].includes(result.status) ? await reviewStore.recordDraft(result, body.input) : { draftId: null, localAuditWrites: 0 }; // 被拒或无来源结果不能伪造可复核草稿。
+      const tracking = canReview(result) ? await reviewStore.recordDraft(result, body.input) : { draftId: null, localAuditWrites: 0 };
       const advice = await advise(result);
       sendJson(response, 200, success({ ...result, ...tracking, advice }));
     } catch (error) { // 错误响应不携带来源。

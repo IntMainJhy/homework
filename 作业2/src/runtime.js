@@ -116,11 +116,20 @@ export async function runProjectDemo(projectId, input, context) { // 服务端�
   const age = (reviewed - captured) / 60000; // 使用固定合成核对时间，避免冒充实时业务核对。
   if (age < 0 || age > config.rules.maxAgeMinutes) return outcome(config, 'manual', '来源过期，需要人工核对', '核对副本时间不符合配置的教学阈值；不得以历史快照证明当前状态。', trace, [], sources, "expired-source"); // 新鲜度不明则停结论。
   if (data.instructionState !== 'confirmed' || reviewed < start || reviewed >= end) return outcome(config, 'manual', '指引未确认或不在有效期', '有效期和人工确认状态必须同时满足。', trace, [], sources, "invalid-instruction"); // 指引存在不等于适用。
-  const missing = []; // 分开记录缺失与未确认。
-  if (!data.trainingVersion.trim() || data.trainingState === 'missing') missing.push('培训记录或版本缺失'); // 缺失要求补资料。
-  if (!data.receiver.trim()) missing.push('接收人缺失'); // 不猜测交接责任人。
-  for (const item of data.requiredItems) if (!data.completedItems.includes(item)) missing.push('检查项未记录：' + item); // 覆盖每个必查项。
-  if (missing.length) return outcome(config, 'needs-info', '交接资料不完整', '保留原始记录，补齐后重新核对。', trace, missing, sources, "missing-information"); // 缺项不能归为通过。
+  const missingItems = data.requiredItems.filter(item => !data.completedItems.includes(item));
+  const missingFields = {
+    training: !data.trainingVersion.trim() || data.trainingState === 'missing',
+    receiver: !data.receiver.trim(),
+    checklist: missingItems.length > 0,
+  };
+  const missing = [];
+  if (missingFields.training) missing.push('培训记录或版本缺失');
+  if (missingFields.receiver) missing.push('接收人缺失');
+  for (const item of missingItems) missing.push('检查项未记录：' + item);
+  if (missing.length) return {
+    ...outcome(config, 'needs-info', '交接资料不完整', '保留原始记录，补齐后重新核对。', trace, missing, sources, 'missing-information'),
+    missingFields,
+  };
   if (data.trainingVersion !== data.instructionVersion) return outcome(config, 'manual', '培训版本与指引不一致', '由资料负责人确认适用版本与补训范围，不自动认定责任。', trace, ['培训：' + data.trainingVersion, '工序指引：' + data.instructionVersion], sources, "version-conflict"); // 安全版本判断保留人工责任。
   if (data.trainingState === 'unconfirmed') return outcome(config, 'manual', '培训状态尚未确认', '记录存在但未经确认，不能当作缺失或已完成。', trace, [], sources, "training-unconfirmed"); // 明确区分未确认与缺失。
   const open = []; // 收集合成未结异常。

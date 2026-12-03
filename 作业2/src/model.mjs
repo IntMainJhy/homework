@@ -1,3 +1,5 @@
+import { canReview } from './review-policy.mjs';
+
 const model = 'qwen2.5-0.5b-instruct';
 const endpoint = 'http://127.0.0.1:8081/v1/chat/completions';
 
@@ -22,6 +24,19 @@ const cases = {
   'open-exception': ['check-exception', 'human-review'],
 };
 
+export function reviewActions(result) {
+  if (!canReview(result) || !Object.hasOwn(cases, result.findingCode)) return [];
+  const candidates = cases[result.findingCode];
+  const missing = result.missingFields;
+  if (result.findingCode !== 'missing-information') return [...candidates];
+  return candidates.filter(id => ({
+    'check-training': missing?.training === true,
+    'check-receiver': missing?.receiver === true,
+    'check-list': missing?.checklist === true,
+    'human-review': true,
+  })[id]);
+}
+
 export function createReviewAdvisor({
   enabled = false,
   fetchModel = fetch,
@@ -30,18 +45,9 @@ export function createReviewAdvisor({
   // One outstanding call keeps a slow model from consuming concurrent request slots.
   let inFlight = false;
   return async function advise(result) {
-    const candidates = Object.hasOwn(cases, result.findingCode) ? cases[result.findingCode] : null;
-    if (!enabled || !candidates || result.sources.length !== 1) return { status: 'skipped' };
-    // Distinguish simultaneous omissions without sending the original fields or task text.
-    const missing = result.findingCode === 'missing-information' ? {
-      training: result.details.includes('培训记录或版本缺失'),
-      receiver: result.details.includes('接收人缺失'),
-      checklist: result.details.some(detail => detail.startsWith('检查项未记录：')),
-    } : undefined;
-    const allowed = missing ? candidates.filter(id => ({
-      'check-training': missing.training, 'check-receiver': missing.receiver,
-      'check-list': missing.checklist, 'human-review': true,
-    })[id]) : candidates;
+    if (!enabled) return { status: 'skipped' };
+    const allowed = reviewActions(result);
+    if (!allowed.length) return { status: 'skipped' };
     const describe = ids => ids.map(id => ({ id, text: actions[id] }));
     const fallback = reason => ({ status: 'fallback', reason, actions: describe(allowed) });
     if (inFlight) return fallback('busy');
@@ -56,7 +62,7 @@ export function createReviewAdvisor({
           model, temperature: 0, seed: 42, max_tokens: 64, stream: false,
           messages: [
             { role: 'system', content: '为人工复核选择最优先的动作。优先解决已识别的缺项或冲突，再做一般复核。只从候选中返回一个 ID，按 JSON 格式输出。' },
-            { role: 'user', content: JSON.stringify({ finding: result.findingCode, missing, actions: describe(allowed) }) },
+            { role: 'user', content: JSON.stringify({ finding: result.findingCode, missing: result.missingFields, actions: describe(allowed) }) },
           ],
           response_format: {
             type: 'json_object',
