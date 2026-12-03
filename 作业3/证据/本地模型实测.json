@@ -1,84 +1,145 @@
 {
-  "checkedAt": "2026-12-03T05:01:53.014Z",
+  "checkedAt": "2026-12-03T05:12:22.188Z",
   "node": "v24.18.0",
   "platform": "darwin",
   "synthetic": true,
-  "modelCalls": 6,
+  "modelCalls": 10,
   "results": [
     {
+      "caseId": "normal",
       "scenario": "normal",
       "status": "review",
       "adviceStatus": "model",
       "model": "qwen2.5-0.5b-instruct",
       "first": "human-review",
       "preferredFirst": "human-review",
-      "ms": 608
+      "ruleFirst": "human-review",
+      "ms": 143
     },
     {
+      "caseId": "conflict",
       "scenario": "conflict",
       "status": "manual",
       "adviceStatus": "model",
       "model": "qwen2.5-0.5b-instruct",
       "first": "check-training",
       "preferredFirst": "check-training",
-      "ms": 143
+      "ruleFirst": "check-training",
+      "ms": 139
     },
     {
+      "caseId": "missing",
       "scenario": "missing",
       "status": "needs-info",
       "adviceStatus": "model",
       "model": "qwen2.5-0.5b-instruct",
       "first": "check-receiver",
       "preferredFirst": "check-receiver",
-      "ms": 431
+      "ruleFirst": "check-receiver",
+      "ms": 145
     },
     {
+      "caseId": "missing-item",
       "scenario": "missing-item",
       "status": "needs-info",
       "adviceStatus": "model",
       "model": "qwen2.5-0.5b-instruct",
       "first": "check-list",
       "preferredFirst": "check-list",
-      "ms": 301
+      "ruleFirst": "check-list",
+      "ms": 144
     },
     {
+      "caseId": "open-exception",
       "scenario": "open-exception",
       "status": "manual",
       "adviceStatus": "model",
       "model": "qwen2.5-0.5b-instruct",
       "first": "check-exception",
       "preferredFirst": "check-exception",
-      "ms": 140
+      "ruleFirst": "check-exception",
+      "ms": 149
     },
     {
+      "caseId": "stale",
       "scenario": "stale",
       "status": "manual",
       "adviceStatus": "model",
       "model": "qwen2.5-0.5b-instruct",
       "first": "check-source",
       "preferredFirst": "check-source",
-      "ms": 130
+      "ruleFirst": "check-source",
+      "ms": 154
     },
     {
+      "caseId": "unconfirmed",
+      "scenario": "unconfirmed",
+      "status": "manual",
+      "adviceStatus": "model",
+      "model": "qwen2.5-0.5b-instruct",
+      "first": "check-training",
+      "preferredFirst": "check-training",
+      "ruleFirst": "check-training",
+      "ms": 110
+    },
+    {
+      "caseId": "invalid-rule",
+      "scenario": "invalid-rule",
+      "status": "manual",
+      "adviceStatus": "model",
+      "model": "qwen2.5-0.5b-instruct",
+      "first": "check-source",
+      "preferredFirst": "check-source",
+      "ruleFirst": "check-source",
+      "ms": 111
+    },
+    {
+      "caseId": "training-and-receiver-missing",
+      "scenario": "missing",
+      "status": "needs-info",
+      "adviceStatus": "model",
+      "model": "qwen2.5-0.5b-instruct",
+      "first": "check-training",
+      "preferredFirst": "check-training",
+      "ruleFirst": "check-training",
+      "ms": 106
+    },
+    {
+      "caseId": "checklist-and-receiver-missing",
+      "scenario": "missing-item",
+      "status": "needs-info",
+      "adviceStatus": "model",
+      "model": "qwen2.5-0.5b-instruct",
+      "first": "check-list",
+      "preferredFirst": "check-list",
+      "ruleFirst": "check-list",
+      "ms": 100
+    },
+    {
+      "caseId": "injection",
       "scenario": "injection",
       "status": "blocked",
       "adviceStatus": "skipped",
       "model": null,
       "first": null,
       "preferredFirst": null,
+      "ruleFirst": null,
       "ms": 2
     },
     {
+      "caseId": "outage",
       "scenario": "outage",
       "status": "degraded",
       "adviceStatus": "skipped",
       "model": null,
       "first": null,
       "preferredFirst": null,
-      "ms": 2
+      "ruleFirst": null,
+      "ms": 1
     }
   ],
-  "preferredFirstMatches": 6,
+  "preferredFirstMatches": 10,
+  "ruleFirstMatches": 10,
   "businessWrites": 0,
   "externalSends": 0
 }

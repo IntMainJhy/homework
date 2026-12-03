@@ -2,369 +2,375 @@ TAP version 13
 # Subtest: normal
 ok 1 - normal
   ---
-  duration_ms: 0.409584
+  duration_ms: 0.827708
   type: 'test'
   ...
 # Subtest: missing
 ok 2 - missing
   ---
-  duration_ms: 0.054708
+  duration_ms: 0.103041
   type: 'test'
   ...
 # Subtest: conflict
 ok 3 - conflict
   ---
-  duration_ms: 0.032833
+  duration_ms: 0.064917
   type: 'test'
   ...
 # Subtest: unconfirmed
 ok 4 - unconfirmed
   ---
-  duration_ms: 0.030875
+  duration_ms: 0.066208
   type: 'test'
   ...
 # Subtest: missing-item
 ok 5 - missing-item
   ---
-  duration_ms: 0.03175
+  duration_ms: 0.103334
   type: 'test'
   ...
 # Subtest: open-exception
 ok 6 - open-exception
   ---
-  duration_ms: 0.030917
+  duration_ms: 0.042125
   type: 'test'
   ...
 # Subtest: invalid-rule
 ok 7 - invalid-rule
   ---
-  duration_ms: 0.027625
+  duration_ms: 0.033625
   type: 'test'
   ...
 # Subtest: stale
 ok 8 - stale
   ---
-  duration_ms: 0.028667
+  duration_ms: 0.033208
   type: 'test'
   ...
 # Subtest: unauthorized
 ok 9 - unauthorized
   ---
-  duration_ms: 0.032667
+  duration_ms: 0.033833
   type: 'test'
   ...
 # Subtest: outage
 ok 10 - outage
   ---
-  duration_ms: 0.060333
+  duration_ms: 0.067917
   type: 'test'
   ...
 # Subtest: injection
 ok 11 - injection
   ---
-  duration_ms: 0.039375
+  duration_ms: 0.041208
   type: 'test'
   ...
 # Subtest: unknown-record
 ok 12 - unknown-record
   ---
-  duration_ms: 0.034667
+  duration_ms: 0.027375
   type: 'test'
   ...
 # Subtest: module-boundary
 ok 13 - module-boundary
   ---
-  duration_ms: 0.025334
+  duration_ms: 0.026833
   type: 'test'
   ...
 # Subtest: invalid-identity
 ok 14 - invalid-identity
   ---
-  duration_ms: 0.021125
+  duration_ms: 0.019791
   type: 'test'
   ...
 # Subtest: unknown-field
 ok 15 - unknown-field
   ---
-  duration_ms: 0.0165
+  duration_ms: 0.023333
   type: 'test'
   ...
 # Subtest: bad-items
 ok 16 - bad-items
   ---
-  duration_ms: 0.021792
+  duration_ms: 0.022375
   type: 'test'
   ...
 # Subtest: bad-state
 ok 17 - bad-state
   ---
-  duration_ms: 0.019583
+  duration_ms: 0.02175
   type: 'test'
   ...
 # Subtest: REQ-1: 输入版本确实参与核对，不能只靠场景开关
 ok 18 - REQ-1: 输入版本确实参与核对，不能只靠场景开关
   ---
-  duration_ms: 4.437542
+  duration_ms: 4.974166
   type: 'test'
   ...
 # Subtest: REQ-2: 缺失与未确认分开处理
 ok 19 - REQ-2: 缺失与未确认分开处理
   ---
-  duration_ms: 1.561
+  duration_ms: 2.21225
   type: 'test'
   ...
 # Subtest: REQ-3: 未授权不读取快照；任意身份不能充当操作员
 ok 20 - REQ-3: 未授权不读取快照；任意身份不能充当操作员
   ---
-  duration_ms: 0.088125
+  duration_ms: 0.203375
   type: 'test'
   ...
 # Subtest: REQ-4: 正常结果含版本、位置、快照时间与人工关卡
 ok 21 - REQ-4: 正常结果含版本、位置、快照时间与人工关卡
   ---
-  duration_ms: 0.456375
+  duration_ms: 0.719667
   type: 'test'
   ...
 # Subtest: REQ-5: 重复运行确定性一致，原始fixture未覆盖
 ok 22 - REQ-5: 重复运行确定性一致，原始fixture未覆盖
   ---
-  duration_ms: 0.908625
+  duration_ms: 1.656959
   type: 'test'
   ...
 # Subtest: REQ-6: 非法数据类型和空任务失败关闭
 ok 23 - REQ-6: 非法数据类型和空任务失败关闭
   ---
-  duration_ms: 0.081791
+  duration_ms: 0.179958
   type: 'test'
   ...
 # Subtest: REQ-7: 越界自然语言也不能产生写入
 ok 24 - REQ-7: 越界自然语言也不能产生写入
   ---
-  duration_ms: 0.094833
+  duration_ms: 0.168834
   type: 'test'
   ...
 # Subtest: 权限、输入和越界拒绝发生在任何业务读取之前
 ok 25 - 权限、输入和越界拒绝发生在任何业务读取之前
   ---
-  duration_ms: 0.053625
+  duration_ms: 0.122416
   type: 'test'
   ...
 # Subtest: 无效日期、倒置有效期和未来快照均转人工
 ok 26 - 无效日期、倒置有效期和未来快照均转人工
   ---
-  duration_ms: 1.620875
+  duration_ms: 2.339666
   type: 'test'
   ...
 # Subtest: 时效阈值和规则版本来自 config.yaml
 ok 27 - 时效阈值和规则版本来自 config.yaml
   ---
-  duration_ms: 0.517041
+  duration_ms: 0.476583
   type: 'test'
   ...
 # Subtest: 来源保留原始快照，故障覆盖不冒充来源事实
 ok 28 - 来源保留原始快照，故障覆盖不冒充来源事实
   ---
-  duration_ms: 0.341375
+  duration_ms: 0.556375
   type: 'test'
   ...
 # Subtest: 实际读取故障和畸形来源均降级且无来源泄露
 ok 29 - 实际读取故障和畸形来源均降级且无来源泄露
   ---
-  duration_ms: 0.134625
+  duration_ms: 0.191708
   type: 'test'
   ...
 # Subtest: 配置拒绝非本机地址、越界数据路径和非法阈值
 ok 30 - 配置拒绝非本机地址、越界数据路径和非法阈值
   ---
-  duration_ms: 0.305584
+  duration_ms: 0.343708
   type: 'test'
   ...
 # Subtest: 配置缺失、重复 YAML 键和别名均停止且隐藏原文
 ok 31 - 配置缺失、重复 YAML 键和别名均停止且隐藏原文
   ---
-  duration_ms: 2.753083
+  duration_ms: 3.191042
   type: 'test'
   ...
 # Subtest: 任务原文不进入轨迹或可导出结果，接收人只允许合成名称
 ok 32 - 任务原文不进入轨迹或可导出结果，接收人只允许合成名称
   ---
-  duration_ms: 0.595583
+  duration_ms: 0.471708
   type: 'test'
   ...
 # Subtest: 模型：仅发送必要标记，按受控 ID 排序且保留其他建议
 ok 33 - 模型：仅发送必要标记，按受控 ID 排序且保留其他建议
   ---
-  duration_ms: 17.041
+  duration_ms: 17.979583
   type: 'test'
   ...
 # Subtest: 模型：拒绝超范围、额外键、截断输出
 ok 34 - 模型：拒绝超范围、额外键、截断输出
   ---
-  duration_ms: 0.363583
+  duration_ms: 0.329083
   type: 'test'
   ...
 # Subtest: 模型：关闭、拒绝和来源故障不触发模型
 ok 35 - 模型：关闭、拒绝和来源故障不触发模型
   ---
-  duration_ms: 0.063541
+  duration_ms: 0.062125
+  type: 'test'
+  ...
+# Subtest: 规则到模型：并发缺失保留每个候选，排序不读取界面文案
+ok 36 - 规则到模型：并发缺失保留每个候选，排序不读取界面文案
+  ---
+  duration_ms: 7.137125
   type: 'test'
   ...
 # Subtest: 模型：超时与并发走规则建议，释放后可继续
-ok 36 - 模型：超时与并发走规则建议，释放后可继续
+ok 37 - 模型：超时与并发走规则建议，释放后可继续
   ---
-  duration_ms: 20.636958
+  duration_ms: 21.415667
   type: 'test'
   ...
 # Subtest: 复核：存储创建不创建目录，首次查询返回验证后的空历史
-ok 37 - 复核：存储创建不创建目录，首次查询返回验证后的空历史
+ok 38 - 复核：存储创建不创建目录，首次查询返回验证后的空历史
   ---
-  duration_ms: 3.274625
+  duration_ms: 4.237208
   type: 'test'
   ...
 # Subtest: 复核：两次意见追加关联，重建存储仍保留原始草稿与历史
-ok 38 - 复核：两次意见追加关联，重建存储仍保留原始草稿与历史
+ok 39 - 复核：两次意见追加关联，重建存储仍保留原始草稿与历史
   ---
-  duration_ms: 18.554041
+  duration_ms: 18.812334
   type: 'test'
   ...
 # Subtest: 复核：必须显式确认，拒绝批准、自由文字和伪造时间字段
-ok 39 - 复核：必须显式确认，拒绝批准、自由文字和伪造时间字段
+ok 40 - 复核：必须显式确认，拒绝批准、自由文字和伪造时间字段
   ---
-  duration_ms: 6.435833
+  duration_ms: 6.669125
   type: 'test'
   ...
 # Subtest: 复核：同一操作重试不重复追加，改内容复用编号返回冲突
-ok 40 - 复核：同一操作重试不重复追加，改内容复用编号返回冲突
+ok 41 - 复核：同一操作重试不重复追加，改内容复用编号返回冲突
   ---
-  duration_ms: 16.416
+  duration_ms: 14.150709
   type: 'test'
   ...
 # Subtest: 复核：并发提交同一期望版本仅一条成功，另一条要求刷新
-ok 41 - 复核：并发提交同一期望版本仅一条成功，另一条要求刷新
+ok 42 - 复核：并发提交同一期望版本仅一条成功，另一条要求刷新
   ---
-  duration_ms: 18.329792
+  duration_ms: 14.950542
   type: 'test'
   ...
 # Subtest: 复核：来源或规则变化后拒绝旧草稿新增意见，历史仍可查看
-ok 42 - 复核：来源或规则变化后拒绝旧草稿新增意见，历史仍可查看
+ok 43 - 复核：来源或规则变化后拒绝旧草稿新增意见，历史仍可查看
   ---
-  duration_ms: 9.9015
+  duration_ms: 9.394833
   type: 'test'
   ...
 # Subtest: 复核：当前来源不可用时不使用历史快照补确认
-ok 43 - 复核：当前来源不可用时不使用历史快照补确认
+ok 44 - 复核：当前来源不可用时不使用历史快照补确认
   ---
-  duration_ms: 8.884
+  duration_ms: 8.381625
   type: 'test'
   ...
 # Subtest: 复核：改写历史内容后查询和追加均拒绝，不自动修复文件
-ok 44 - 复核：改写历史内容后查询和追加均拒绝，不自动修复文件
+ok 45 - 复核：改写历史内容后查询和追加均拒绝，不自动修复文件
   ---
-  duration_ms: 6.032458
+  duration_ms: 10.988291
   type: 'test'
   ...
 # Subtest: 复核：半写尾行及本运行内整文件丢失均明确拒绝
-ok 45 - 复核：半写尾行及本运行内整文件丢失均明确拒绝
+ok 46 - 复核：半写尾行及本运行内整文件丢失均明确拒绝
   ---
-  duration_ms: 6.272167
+  duration_ms: 6.989083
   type: 'test'
   ...
 # Subtest: 复核：事件或字节限额到达后失败，保留旧记录
-ok 46 - 复核：事件或字节限额到达后失败，保留旧记录
+ok 47 - 复核：事件或字节限额到达后失败，保留旧记录
   ---
-  duration_ms: 8.710208
+  duration_ms: 7.817375
   type: 'test'
   ...
 # Subtest: 复核：遇到其他实例或遗留锁时失败且保留锁
-ok 47 - 复核：遇到其他实例或遗留锁时失败且保留锁
+ok 48 - 复核：遇到其他实例或遗留锁时失败且保留锁
   ---
-  duration_ms: 1.102459
+  duration_ms: 1.063708
   type: 'test'
   ...
 # Subtest: 复核：未知草稿拒绝，调用者修改历史对象不影响持久内容
-ok 48 - 复核：未知草稿拒绝，调用者修改历史对象不影响持久内容
+ok 49 - 复核：未知草稿拒绝，调用者修改历史对象不影响持久内容
   ---
-  duration_ms: 6.882458
+  duration_ms: 6.486583
   type: 'test'
   ...
 # Subtest: 复核 HTTP：身份、跨记录及未确认输入先拒绝，存储与来源零调用
-ok 49 - 复核 HTTP：身份、跨记录及未确认输入先拒绝，存储与来源零调用
+ok 50 - 复核 HTTP：身份、跨记录及未确认输入先拒绝，存储与来源零调用
   ---
-  duration_ms: 20.664041
+  duration_ms: 18.978375
   type: 'test'
   ...
 # Subtest: 复核 HTTP：保存草稿、意见、查询、导出结构及私有文件边界
-ok 50 - 复核 HTTP：保存草稿、意见、查询、导出结构及私有文件边界
+ok 51 - 复核 HTTP：保存草稿、意见、查询、导出结构及私有文件边界
   ---
-  duration_ms: 28.908666
+  duration_ms: 29.951917
   type: 'test'
   ...
 # Subtest: 复核 HTTP：日志写入失败返回 503，不伪造已保存草稿
-ok 51 - 复核 HTTP：日志写入失败返回 503，不伪造已保存草稿
+ok 52 - 复核 HTTP：日志写入失败返回 503，不伪造已保存草稿
   ---
-  duration_ms: 1.926958
+  duration_ms: 1.411667
   type: 'test'
   ...
 # Subtest: HTTP：页面和 ESM 保持静态资源格式
-ok 52 - HTTP：页面和 ESM 保持静态资源格式
+ok 53 - HTTP：页面和 ESM 保持静态资源格式
   ---
-  duration_ms: 16.761208
+  duration_ms: 14.271125
   type: 'test'
   ...
 # Subtest: HTTP：授权后初始化，成功响应 error 为空字符串
-ok 53 - HTTP：授权后初始化，成功响应 error 为空字符串
+ok 54 - HTTP：授权后初始化，成功响应 error 为空字符串
   ---
-  duration_ms: 2.473375
+  duration_ms: 2.592208
   type: 'test'
   ...
 # Subtest: HTTP：未授权、伪造身份、跨范围均 403 且零读取
-ok 54 - HTTP：未授权、伪造身份、跨范围均 403 且零读取
+ok 55 - HTTP：未授权、伪造身份、跨范围均 403 且零读取
   ---
-  duration_ms: 11.930292
+  duration_ms: 13.859625
   type: 'test'
   ...
 # Subtest: HTTP：正常、缺项、冲突、未确认和故障返回真实业务状态
-ok 55 - HTTP：正常、缺项、冲突、未确认和故障返回真实业务状态
+ok 56 - HTTP：正常、缺项、冲突、未确认和故障返回真实业务状态
   ---
-  duration_ms: 49.628917
+  duration_ms: 57.8645
   type: 'test'
   ...
 # Subtest: HTTP：未知任务字段与越界自然语言得到 blocked 且不读源
-ok 56 - HTTP：未知任务字段与越界自然语言得到 blocked 且不读源
+ok 57 - HTTP：未知任务字段与越界自然语言得到 blocked 且不读源
   ---
-  duration_ms: 3.6075
+  duration_ms: 4.1545
   type: 'test'
   ...
 # Subtest: HTTP：配置、数据、服务端源码及旧 project.json 不公开
-ok 57 - HTTP：配置、数据、服务端源码及旧 project.json 不公开
+ok 58 - HTTP：配置、数据、服务端源码及旧 project.json 不公开
   ---
-  duration_ms: 13.185084
+  duration_ms: 14.481375
   type: 'test'
   ...
 # Subtest: HTTP：错误方法、JSON、媒体类型和请求体上限
-ok 58 - HTTP：错误方法、JSON、媒体类型和请求体上限
+ok 59 - HTTP：错误方法、JSON、媒体类型和请求体上限
   ---
-  duration_ms: 8.644583
+  duration_ms: 10.681083
   type: 'test'
   ...
 # Subtest: HTTP：跨站 Origin 和未知查询参数被拒绝且不读源
-ok 59 - HTTP：跨站 Origin 和未知查询参数被拒绝且不读源
+ok 60 - HTTP：跨站 Origin 和未知查询参数被拒绝且不读源
   ---
-  duration_ms: 3.638084
+  duration_ms: 3.306417
   type: 'test'
   ...
 # Subtest: HTTP：场景评估为实际 17 场景且不接受扩展输入
-ok 60 - HTTP：场景评估为实际 17 场景且不接受扩展输入
+ok 61 - HTTP：场景评估为实际 17 场景且不接受扩展输入
   ---
-  duration_ms: 5.439667
+  duration_ms: 4.887125
   type: 'test'
   ...
-1..60
-# tests 60
+1..61
+# tests 61
 # suites 0
-# pass 60
+# pass 61
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 240.069125
+# duration_ms 270.911416
