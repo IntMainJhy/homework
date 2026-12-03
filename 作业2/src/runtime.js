@@ -14,10 +14,10 @@ export function accessError(config, projectId, input) { // HTTP 入口和规则�
   return ''; // 仅代表通过本地演示授权检查。
 } // 结束演示授权检查。
 /** 形成领域结果；入参为配置、状态、标题、摘要及可选轨迹来源；出参为只读核对结果；无外部副作用。 */
-function outcome(config, status, title, summary, trace = [], details = [], sources = []) { // 对每个分支保留一致的领域字段。
+function outcome(config, status, title, summary, trace = [], details = [], sources = [], findingCode = null) { // 对每个分支保留一致的领域字段。
   return { // 不回显原始任务文字，避免日志或导出记录携带任意敏感输入。
     projectId: config.project.projectId, moduleId: config.project.projectId, recordId: config.access.recordId, // 返回固定教学范围。
-    status, title, summary, details, sources, trace, mode: 'offline-fixture', // 状态不代表批准。
+    status, title, summary, details, sources, trace, findingCode, mode: 'offline-fixture', // 状态不代表批准。
     ruleVersion: config.rules.version, writes: 0, externalSends: 0, synthetic: true, // 所有路径均无业务写入或发送。
     approval: '未获人工批准', reviewStatus: 'pending', reviewOwner: '质量复核负责人（待具名授权）', // 人工意见未实现时必须保持待复核。
   }; // 结束领域结果对象。
@@ -112,23 +112,23 @@ export async function runProjectDemo(projectId, input, context) { // 服务端�
   const sources = [{ id: original.id + '@' + original.sourceVersion, title: '岗位作业交接包合成快照', location: config.data.fixturePath, version: original.sourceVersion, capturedAt: original.capturedAt, synthetic: true, snapshot: original, excerpt: JSON.stringify(original) }]; // 引用原始快照，不把演练覆盖冒充来源事实。
   trace.push({ step: 2, agent: '版本与完整性核对', action: '读取合成来源并核对副本', detail: '保留原始快照；表单覆盖和故障场景仅用于合成演练。' }); // 区分来源和用户模拟输入。
   const captured = Date.parse(data.capturedAt), reviewed = Date.parse(data.reviewedAt), start = Date.parse(data.validFrom), end = Date.parse(data.validTo); // 统一计算时间。
-  if (![captured, reviewed, start, end].every(Number.isFinite) || start >= end) return outcome(config, 'manual', '来源时间无效', '日期缺失、非法或有效期倒置，必须人工核实。', trace, [], sources); // 无效日期不能绕过比较。
+  if (![captured, reviewed, start, end].every(Number.isFinite) || start >= end) return outcome(config, 'manual', '来源时间无效', '日期缺失、非法或有效期倒置，必须人工核实。', trace, [], sources, "invalid-source-time"); // 无效日期不能绕过比较。
   const age = (reviewed - captured) / 60000; // 使用固定合成核对时间，避免冒充实时业务核对。
-  if (age < 0 || age > config.rules.maxAgeMinutes) return outcome(config, 'manual', '来源过期，需要人工核对', '核对副本时间不符合配置的教学阈值；不得以历史快照证明当前状态。', trace, [], sources); // 新鲜度不明则停结论。
-  if (data.instructionState !== 'confirmed' || reviewed < start || reviewed >= end) return outcome(config, 'manual', '指引未确认或不在有效期', '有效期和人工确认状态必须同时满足。', trace, [], sources); // 指引存在不等于适用。
+  if (age < 0 || age > config.rules.maxAgeMinutes) return outcome(config, 'manual', '来源过期，需要人工核对', '核对副本时间不符合配置的教学阈值；不得以历史快照证明当前状态。', trace, [], sources, "expired-source"); // 新鲜度不明则停结论。
+  if (data.instructionState !== 'confirmed' || reviewed < start || reviewed >= end) return outcome(config, 'manual', '指引未确认或不在有效期', '有效期和人工确认状态必须同时满足。', trace, [], sources, "invalid-instruction"); // 指引存在不等于适用。
   const missing = []; // 分开记录缺失与未确认。
   if (!data.trainingVersion.trim() || data.trainingState === 'missing') missing.push('培训记录或版本缺失'); // 缺失要求补资料。
   if (!data.receiver.trim()) missing.push('接收人缺失'); // 不猜测交接责任人。
   for (const item of data.requiredItems) if (!data.completedItems.includes(item)) missing.push('检查项未记录：' + item); // 覆盖每个必查项。
-  if (missing.length) return outcome(config, 'needs-info', '交接资料不完整', '保留原始记录，补齐后重新核对。', trace, missing, sources); // 缺项不能归为通过。
-  if (data.trainingVersion !== data.instructionVersion) return outcome(config, 'manual', '培训版本与指引不一致', '由资料负责人确认适用版本与补训范围，不自动认定责任。', trace, ['培训：' + data.trainingVersion, '工序指引：' + data.instructionVersion], sources); // 安全版本判断保留人工责任。
-  if (data.trainingState === 'unconfirmed') return outcome(config, 'manual', '培训状态尚未确认', '记录存在但未经确认，不能当作缺失或已完成。', trace, [], sources); // 明确区分未确认与缺失。
+  if (missing.length) return outcome(config, 'needs-info', '交接资料不完整', '保留原始记录，补齐后重新核对。', trace, missing, sources, "missing-information"); // 缺项不能归为通过。
+  if (data.trainingVersion !== data.instructionVersion) return outcome(config, 'manual', '培训版本与指引不一致', '由资料负责人确认适用版本与补训范围，不自动认定责任。', trace, ['培训：' + data.trainingVersion, '工序指引：' + data.instructionVersion], sources, "version-conflict"); // 安全版本判断保留人工责任。
+  if (data.trainingState === 'unconfirmed') return outcome(config, 'manual', '培训状态尚未确认', '记录存在但未经确认，不能当作缺失或已完成。', trace, [], sources, "training-unconfirmed"); // 明确区分未确认与缺失。
   const open = []; // 收集合成未结异常。
   for (const item of data.exceptions) if (item.status !== 'closed') open.push(item.id + ' / ' + item.owner + ' / ' + item.status); // 不自动关闭异常。
-  if (open.length) return outcome(config, 'manual', '存在未结异常', '保留异常责任人与状态，转质量负责人复核。', trace, open, sources); // 有未结事项不形成通过结论。
+  if (open.length) return outcome(config, 'manual', '存在未结异常', '保留异常责任人与状态，转质量负责人复核。', trace, open, sources, "open-exception"); // 有未结事项不形成通过结论。
   trace.push({ step: 3, agent: '人工交接草稿', action: '生成待复核草稿', detail: '规则通过只生成草稿，人工确认不能触发生产放行。' }); // 人工关卡没有自动批准路径。
   const details = ['岗位 ' + data.job + '；工序 ' + data.process + '；批次 ' + data.batch, '培训与工序指引均为 ' + data.instructionVersion, '必查项 ' + data.requiredItems.join('、') + ' 均有记录', '交出人：' + data.owner + '；接收人：' + data.receiver, '下一步：授权人员核对原始证据并按既有流程处理。']; // 只输出合成字段。
-  return outcome(config, 'review', '交接核对草稿，待人工复核', '已按固定合成时间执行教学规则；不代表真实培训合格或生产放行。', trace, details, sources); // 默认始终待人工复核。
+  return outcome(config, 'review', '交接核对草稿，待人工复核', '已按固定合成时间执行教学规则；不代表真实培训合格或生产放行。', trace, details, sources, "ready-for-review"); // 默认始终待人工复核。
 } // 结束核对主流程。
 /** 执行场景评估；入参为配置与延迟读取器上下文；出参为 17 个合成场景结果；异常向调用方抛出，不宣称真实验收。 */
 export async function evaluateProjectDemo(context) { // 保留原来的 17 个回归场景。

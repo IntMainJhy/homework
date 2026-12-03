@@ -28,7 +28,7 @@ function options(items, selected) { // 复用场景及身份选项。
 /** 构建任务表单；入参无；出参为 HTML；配置未加载时不会调用。 */
 function formView() { // 保留原工作台字段。
   return '<section class="demo-panel demo-input"><div class="demo-panel-title"><h2>提交核对任务</h2><span>合成资料</span></div><form id="demo-form">' + // 表单入口。
-    '<label>执行方式<select id="demo-mode" disabled><option>本地确定性规则（无模型）</option></select></label>' + // 不保留未实现的在线入口。
+    '<label>核对方式<select id="demo-mode" disabled><option>本地确定性规则</option></select></label>' +
     `<label>演练场景<select id="demo-scenario">${options(state.scenarios, input.scenario)}</select></label>` + // 固定场景。
     `<label>演示身份<select id="demo-identity">${options([['operator', 'operator · 合成样本经办人'], ['unknown', '未授权访客']], input.identity)}</select></label>` + // 明确身份只用于演示。
     `<label>模块<input id="demo-module" value="${esc(input.moduleId)}" readonly></label>` + // 不扩大模块。
@@ -46,9 +46,15 @@ function resultView() { // 不用默认预览冒充已执行结果。
   if (!result) return `<section class="demo-panel demo-output" aria-live="polite"><h2>${lastError ? '请求已拒绝或服务不可用' : '尚未运行核对'}</h2><p>${esc(lastError || '提交任务后显示本次结果、来源及人工复核状态。')}</p><div class="demo-human"><b>人工复核关卡</b><p>尚未记录人工复核意见；本阶段没有审批或生产放行接口。</p></div></section>`; // 失败清除旧结果。
   let findings = ''; // 汇总纯合成差异。
   for (const detail of result.details) findings += `<li>${esc(detail)}</li>`; // 动态文字必须转义。
+  const advice = result.advice;
+  const adviceTitle = advice?.status === 'model' ? '本地模型建议顺序' : '规则建议顺序';
+  const adviceReasons = { unavailable: '模型不可用', 'invalid-output': '模型输出未通过校验', timeout: '模型响应超时', busy: '模型正在处理其他核对' };
+  const advicePanel = advice?.actions?.length
+    ? `<section class="demo-human"><h3>${adviceTitle}</h3><p>${esc(advice.status === 'model' ? advice.model : adviceReasons[advice.reason])}。请按来源证据人工复核。</p><ol>${advice.actions.map(action => `<li>${esc(action.text)}</li>`).join('')}</ol></section>`
+    : '<p class="demo-execution-note">本次仅执行规则核对。</p>';
   return '<section class="demo-panel demo-output" aria-live="polite"><div class="demo-panel-title"><h2>核对结果</h2>' + // 保留原结果布局。
     `<span class="result-pill ${esc(result.status)}">${esc(statusNames[result.status])}</span></div><h3>${esc(result.title)}</h3><p class="result-summary">${esc(result.summary)}</p>` + // 状态来自领域结果。
-    `<ol class="demo-findings">${findings}</ol><p class="demo-execution-note">规则版本：${esc(result.ruleVersion)}；仅执行本地规则，没有模型调用。</p>` + // 不暗示多模型协作。
+    `<ol class="demo-findings">${findings}</ol><p class="demo-execution-note">规则版本：${esc(result.ruleVersion)}</p>${advicePanel}` +
     `<div class="demo-human"><b>人工复核关卡 · 待人工复核</b><p>${esc(result.approval)}。人工复核也不能触发业务写回或生产放行。</p></div>` + // 卡住人工批准边界。
     `<div class="demo-source-line">本次来源 ${result.sources.length} 份 · 业务写入 ${result.writes} · 外部发送 ${result.externalSends}</div>` + // 按实际结果展示。
     `<div class="demo-output-foot"><button id="download-result">导出本次核对记录</button><button id="open-review" ${result.draftId ? '' : 'disabled'}>记录人工复核意见</button><button data-demo-tab="audit">查看执行轨迹</button><button data-demo-tab="evidence">查看来源快照</button></div></section>`; // 仅本地导出与本地结构化意见记录。
@@ -86,7 +92,7 @@ function render() { // 沿用原有侧栏、指标和面板样式。
   const content = tab === 'workspace' ? `<section class="demo-agent-strip"><div><strong>01 范围与身份核对</strong></div><b>→</b><div><strong>02 版本与完整性核对</strong></div><b>→</b><div><strong>03 人工交接草稿</strong></div></section><div class="demo-workgrid">${formView()}${resultView()}</div>` : tab === 'evidence' ? evidenceView() : tab === 'audit' ? auditView() : tab === 'review' ? reviewView() : evaluationView(); // 使用实际页面状态。
   document.title = product.product; // 设置中文页面标题。
   document.getElementById('demo-app').innerHTML = '<div class="demo-shell"><aside class="demo-sidebar"><div class="demo-brand"><b>交</b><div><strong>岗位作业交接核对助手</strong><small>FDE / RULE WORKSPACE</small></div></div>' + // 保留已有工作台框架。
-    `<div class="demo-project">${esc(product.name)}<small>课堂合成工作空间</small></div><nav aria-label="工作区">${navigation}</nav><div class="demo-scope"><small>交付边界</small><p>${esc(product.boundary)}</p><span>只读核对 · 人工复核</span></div><div class="demo-offline">本地确定性规则<small>无模型调用 · 无业务写回</small></div></aside>` + // 不展示未实现能力。
+    `<div class="demo-project">${esc(product.name)}<small>课堂合成工作空间</small></div><nav aria-label="工作区">${navigation}</nav><div class="demo-scope"><small>交付边界</small><p>${esc(product.boundary)}</p><span>只读核对 · 人工复核</span></div><div class="demo-offline">本地合成演示<small>规则核对 · 无业务写回</small></div></aside>` +
     `<main><header class="demo-top"><span>生产岗位培训与工序交接</span><span>本机合成演示 · 作业3</span></header><section class="demo-heading"><div><h1>${esc(product.product)}</h1><p>${esc(product.subtitle)}</p></div><span class="demo-version">${esc(state.ruleVersion)}</span></section>` + // 版本来自配置。
     `<div class="demo-metrics"><article><small>当前业务对象</small><strong>${esc(product.record)}</strong><span>合成样本</span></article><article><small>规则处理节点</small><strong>3</strong><span>确定性编排</span></article><article><small>当前处理状态</small><strong class="metric-status">${esc(result ? statusNames[result.status] : lastError ? '请求失败或被拒' : '尚未运行')}</strong><span>人工批准 0</span></article><article><small>教学时效阈值</small><strong>${state.maxAgeMinutes} 分钟</strong><span>使用固定合成核对时间</span></article></div>${content}` + // 不将历史样本当作实时状态。
     `<footer>${esc(state.assignment)} · 合成训练不代表真实客户授权或验收 · 已保存草稿与意见可在人工复核记录中恢复</footer></main></div><div id="demo-message" role="status">${esc(lastError)}</div>`; // 错误消息使用安全文本。

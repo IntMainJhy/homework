@@ -6,6 +6,7 @@ import { loadConfig, createSnapshotReader, isObject } from './config.mjs'; // �
 import { accessError, getDemoProduct, runProjectDemo, evaluateProjectDemo, demoScenarios } from './runtime.js'; // 服务端共用规则。
 import { createReviewStore, validateReview, opinions, reasons } from './review.mjs'; // 本地合成意见记录与追溯。
 import { success, failure } from './response.mjs'; // 统一响应。
+import { createReviewAdvisor } from './model.mjs';
 const staticFiles = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['index.html', 'text/html']], ['/app.js', ['app.js', 'text/javascript']], ['/style.css', ['style.css', 'text/css']]]); // 不发布配置、数据或服务端源码。
 /** 创建公开错误；入参为状态、错误码和中文信息；出参为 Error；不携带内部原文。 */
 function requestError(status, code, message) { // 只允许受控信息返回客户端。
@@ -35,7 +36,7 @@ function sendJson(response, status, body) { // 成功和失败使用一致的头
   response.end(JSON.stringify(body)); // 仅响应当前本机请求，不执行外部业务发送。
 } // 结束 JSON 发送。
 /** 创建服务；入参为已验证配置、可注入读取器和本地复核存储；出参为未监听服务；创建过程不读取业务数据。 */
-export function createDemoServer(config, readSnapshot = createSnapshotReader(config), reviewStore = createReviewStore(config)) { // 测试可统计读取次数。
+export function createDemoServer(config, readSnapshot = createSnapshotReader(config), reviewStore = createReviewStore(config), advise = createReviewAdvisor()) {
   const context = { config, readSnapshot }; // 不设置全局业务快照。
   const server = http.createServer(handleRequest); // 不引入中间件。
   server.requestTimeout = config.server.requestTimeoutMs; // 请求接收超时。
@@ -105,7 +106,8 @@ export function createDemoServer(config, readSnapshot = createSnapshotReader(con
       } // 结束评估分支。
       const result = await runProjectDemo(body.projectId, body.input, context); // 保持原有业务状态及只读边界。
       const tracking = result.sources.length === 1 && ['review', 'manual', 'needs-info'].includes(result.status) ? await reviewStore.recordDraft(result, body.input) : { draftId: null, localAuditWrites: 0 }; // 被拒或无来源结果不能伪造可复核草稿。
-      sendJson(response, 200, success({ ...result, ...tracking })); // 先持久保存再向用户确认草稿可复核。
+      const advice = await advise(result);
+      sendJson(response, 200, success({ ...result, ...tracking, advice }));
     } catch (error) { // 错误响应不携带来源。
       if (response.destroyed || response.headersSent) return; // 不重复写头。
       const controlled = Number.isInteger(error.status) && typeof error.code === 'string'; // 仅公开受控异常。
@@ -117,7 +119,9 @@ export function createDemoServer(config, readSnapshot = createSnapshotReader(con
 /** 启动本地服务；入参无；出参为监听服务；配置错误或端口冲突时拒绝启动。 */
 export async function startServer() { // 不在启动时读取业务样本。
   const config = await loadConfig(); // 配置错误必须停止。
-  const server = createDemoServer(config); // 创建延迟读取器。
+  const server = createDemoServer(config, undefined, undefined, createReviewAdvisor({
+    enabled: process.env.HANDOVER_LOCAL_MODEL === '1',
+  }));
   /** 等待监听；入参为完成和失败回调；出参无；监听错误拒绝。 */
   await new Promise(function listen(resolveListen, rejectListen) { // 启动失败不能被吞掉。
     server.once('error', rejectListen); // 接收端口冲突等异常。
