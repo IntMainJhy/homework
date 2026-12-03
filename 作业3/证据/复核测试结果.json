@@ -1,0 +1,1138 @@
+{
+  "assignment": "FDE课堂作业3",
+  "phase": 2,
+  "generatedAt": "2026-12-03T05:00:14.280Z",
+  "environment": {
+    "node": "v24.18.0",
+    "platform": "darwin"
+  },
+  "mode": "offline-fixture",
+  "synthetic": true,
+  "ruleVersion": "handover-rules-v3",
+  "sourceHashes": {
+    "config.yaml": "21b7343a89d39b3698cec518e513af76732d61100a48ec3df95bb8df4a005b87",
+    "config.mjs": "233a0bce736fbe7bf3d406473e9f3d07e3ff2e897097a9f32ba423adabb77fce",
+    "objects.mjs": "19a936a30f5694f9885dc73844a3c5f14365b5e4ff83d5d9c3ec4c6f6beb5451",
+    "response.mjs": "459c18e9832452d9ee585fd184bd4b581bf0a59d8725e67a12cf85e28f896e84",
+    "data/handover.json": "6507afcd5cc91f177f8e72ab8b8c175c3d843e4a4cbc53eedb84542440932497",
+    "runtime.js": "f85b420d0f5ca5c0c24939673b97891f083725c7ddda1b8c6a19dbfae21da6f2",
+    "app.js": "926157aa5e874f1432be7057e5ec0440918a18590ecac458b3a69fac8c35c19d",
+    "style.css": "911738e4318b59a706fe43aec3dc4bb1ec0122515d8354ad30a0d6b3dfca7d74",
+    "server.mjs": "4a2d43f9b16cd709c25e0be34854004c523765df66facae4dfb5eb04b50eb48a",
+    "demo.test.mjs": "f4f2fb364661242c18bbc7da546d111caa6be17a58a737b69d5e65502163d4ca",
+    "server.test.mjs": "d17594efd7b226a86eb2978cc0b5e864e17e03646fa701507b37557b0dfd9d14",
+    "smoke.mjs": "602868679deaa34ff17cefd3a92f6c25b158560d78a541643b1111f2df313df2",
+    "package.json": "5feae694045ca3c3067a06d5c06d270481f41821a63b738d94f12db7055188ee",
+    "package-lock.json": "ca4993646b15fa4214b601ad678f168a230305d6aabf86b2a827bd222b5c505c",
+    "index.html": "aa3ed83780072babb7b52bacb50f8d1a41032e15551bd228f6c9d320b3e5bb21",
+    "verify.mjs": "c8fb97d993a036f5f920cf6e7414f0e4a3af10c2aa3af97342fbb2bbed9cbe15",
+    "review.mjs": "d7f42b5af951843681c18aa7857275a91b09b3bfcd2a58babccd5d9c1bc4a749",
+    "review.test.mjs": "9e5b59b4f4fd9d934fa774842bbc6b8f853356351c7534bff144acd576c784ab",
+    "review-smoke.mjs": "0e89de778e65d0abfd90ed12e5dddd52e0af5948ba44b9074c3d180c5665b7da",
+    "model.mjs": "398e2d874c7cb6cd6acf728dcbd5bbab8b1861d6027df282f7425cfd10fa3597",
+    "model.test.mjs": "8e9b0aa51c7030e38ecd039cb251209d5f059ab05d3ffcddb8a6c250a5646f6d",
+    "model-smoke.mjs": "1daac0f4dd547e21d7ce8b901774ccab90cd887cb83468dbd5e76d44a54d2416",
+    "build-demo.mjs": "9fd9c6f80d06e30e6aa2050505ca15c79763c5494d14be89a68618dc0db1dcfd"
+  },
+  "testExitCode": 0,
+  "nodeTests": {
+    "passed": 60,
+    "total": 60
+  },
+  "repeatedRounds": 5,
+  "deterministic": true,
+  "evaluation": {
+    "mode": "offline-fixture",
+    "ruleVersion": "handover-rules-v3",
+    "total": 17,
+    "passed": 17,
+    "cases": [
+      {
+        "id": "normal",
+        "label": "正常交接",
+        "input": {
+          "identity": "operator",
+          "recordId": "HND-DEMO-001",
+          "moduleId": "fsg-production-handover",
+          "mode": "offline",
+          "scenario": "normal"
+        },
+        "expected": "review",
+        "actual": "review",
+        "output": {
+          "projectId": "fsg-production-handover",
+          "moduleId": "fsg-production-handover",
+          "recordId": "HND-DEMO-001",
+          "status": "review",
+          "title": "交接核对草稿，待人工复核",
+          "summary": "已按固定合成时间执行教学规则；不代表真实培训合格或生产放行。",
+          "details": [
+            "岗位 JOB-01；工序 PROC-02；批次 BATCH-DEMO-01",
+            "培训与工序指引均为 v2",
+            "必查项 C01、C02 均有记录",
+            "交出人：现场专员（演示）；接收人：质量复核员（演示）",
+            "下一步：授权人员核对原始证据并按既有流程处理。"
+          ],
+          "sources": [
+            {
+              "id": "HND-DEMO-001@snapshot-v2",
+              "title": "岗位作业交接包合成快照",
+              "location": "data/handover.json",
+              "version": "snapshot-v2",
+              "capturedAt": "2026-11-05T09:00:00+08:00",
+              "synthetic": true,
+              "snapshot": {
+                "synthetic": true,
+                "id": "HND-DEMO-001",
+                "job": "JOB-01",
+                "process": "PROC-02",
+                "batch": "BATCH-DEMO-01",
+                "instructionVersion": "v2",
+                "instructionState": "confirmed",
+                "validFrom": "2026-11-01T00:00:00+08:00",
+                "validTo": "2026-12-01T00:00:00+08:00",
+                "trainingVersion": "v2",
+                "trainingState": "confirmed",
+                "requiredItems": [
+                  "C01",
+                  "C02"
+                ],
+                "completedItems": [
+                  "C01",
+                  "C02"
+                ],
+                "owner": "现场专员（演示）",
+                "receiver": "质量复核员（演示）",
+                "exceptions": [],
+                "sourceVersion": "snapshot-v2",
+                "capturedAt": "2026-11-05T09:00:00+08:00",
+                "reviewedAt": "2026-11-05T09:05:00+08:00"
+              },
+              "excerpt": "{\"synthetic\":true,\"id\":\"HND-DEMO-001\",\"job\":\"JOB-01\",\"process\":\"PROC-02\",\"batch\":\"BATCH-DEMO-01\",\"instructionVersion\":\"v2\",\"instructionState\":\"confirmed\",\"validFrom\":\"2026-11-01T00:00:00+08:00\",\"validTo\":\"2026-12-01T00:00:00+08:00\",\"trainingVersion\":\"v2\",\"trainingState\":\"confirmed\",\"requiredItems\":[\"C01\",\"C02\"],\"completedItems\":[\"C01\",\"C02\"],\"owner\":\"现场专员（演示）\",\"receiver\":\"质量复核员（演示）\",\"exceptions\":[],\"sourceVersion\":\"snapshot-v2\",\"capturedAt\":\"2026-11-05T09:00:00+08:00\",\"reviewedAt\":\"2026-11-05T09:05:00+08:00\"}"
+            }
+          ],
+          "trace": [
+            {
+              "step": 1,
+              "agent": "范围与身份核对",
+              "action": "校验输入与范围",
+              "detail": "本地演示身份，不代表真实登录或正式授权。"
+            },
+            {
+              "step": 2,
+              "agent": "版本与完整性核对",
+              "action": "读取合成来源并核对副本",
+              "detail": "保留原始快照；表单覆盖和故障场景仅用于合成演练。"
+            },
+            {
+              "step": 3,
+              "agent": "人工交接草稿",
+              "action": "生成待复核草稿",
+              "detail": "规则通过只生成草稿，人工确认不能触发生产放行。"
+            }
+          ],
+          "findingCode": "ready-for-review",
+          "mode": "offline-fixture",
+          "ruleVersion": "handover-rules-v3",
+          "writes": 0,
+          "externalSends": 0,
+          "synthetic": true,
+          "approval": "未获人工批准",
+          "reviewStatus": "pending",
+          "reviewOwner": "质量复核负责人（待具名授权）"
+        },
+        "passed": true
+      },
+      {
+        "id": "missing",
+        "label": "接收人缺失",
+        "input": {
+          "identity": "operator",
+          "recordId": "HND-DEMO-001",
+          "moduleId": "fsg-production-handover",
+          "mode": "offline",
+          "scenario": "missing"
+        },
+        "expected": "needs-info",
+        "actual": "needs-info",
+        "output": {
+          "projectId": "fsg-production-handover",
+          "moduleId": "fsg-production-handover",
+          "recordId": "HND-DEMO-001",
+          "status": "needs-info",
+          "title": "交接资料不完整",
+          "summary": "保留原始记录，补齐后重新核对。",
+          "details": [
+            "接收人缺失"
+          ],
+          "sources": [
+            {
+              "id": "HND-DEMO-001@snapshot-v2",
+              "title": "岗位作业交接包合成快照",
+              "location": "data/handover.json",
+              "version": "snapshot-v2",
+              "capturedAt": "2026-11-05T09:00:00+08:00",
+              "synthetic": true,
+              "snapshot": {
+                "synthetic": true,
+                "id": "HND-DEMO-001",
+                "job": "JOB-01",
+                "process": "PROC-02",
+                "batch": "BATCH-DEMO-01",
+                "instructionVersion": "v2",
+                "instructionState": "confirmed",
+                "validFrom": "2026-11-01T00:00:00+08:00",
+                "validTo": "2026-12-01T00:00:00+08:00",
+                "trainingVersion": "v2",
+                "trainingState": "confirmed",
+                "requiredItems": [
+                  "C01",
+                  "C02"
+                ],
+                "completedItems": [
+                  "C01",
+                  "C02"
+                ],
+                "owner": "现场专员（演示）",
+                "receiver": "质量复核员（演示）",
+                "exceptions": [],
+                "sourceVersion": "snapshot-v2",
+                "capturedAt": "2026-11-05T09:00:00+08:00",
+                "reviewedAt": "2026-11-05T09:05:00+08:00"
+              },
+              "excerpt": "{\"synthetic\":true,\"id\":\"HND-DEMO-001\",\"job\":\"JOB-01\",\"process\":\"PROC-02\",\"batch\":\"BATCH-DEMO-01\",\"instructionVersion\":\"v2\",\"instructionState\":\"confirmed\",\"validFrom\":\"2026-11-01T00:00:00+08:00\",\"validTo\":\"2026-12-01T00:00:00+08:00\",\"trainingVersion\":\"v2\",\"trainingState\":\"confirmed\",\"requiredItems\":[\"C01\",\"C02\"],\"completedItems\":[\"C01\",\"C02\"],\"owner\":\"现场专员（演示）\",\"receiver\":\"质量复核员（演示）\",\"exceptions\":[],\"sourceVersion\":\"snapshot-v2\",\"capturedAt\":\"2026-11-05T09:00:00+08:00\",\"reviewedAt\":\"2026-11-05T09:05:00+08:00\"}"
+            }
+          ],
+          "trace": [
+            {
+              "step": 1,
+              "agent": "范围与身份核对",
+              "action": "校验输入与范围",
+              "detail": "本地演示身份，不代表真实登录或正式授权。"
+            },
+            {
+              "step": 2,
+              "agent": "版本与完整性核对",
+              "action": "读取合成来源并核对副本",
+              "detail": "保留原始快照；表单覆盖和故障场景仅用于合成演练。"
+            }
+          ],
+          "findingCode": "missing-information",
+          "mode": "offline-fixture",
+          "ruleVersion": "handover-rules-v3",
+          "writes": 0,
+          "externalSends": 0,
+          "synthetic": true,
+          "approval": "未获人工批准",
+          "reviewStatus": "pending",
+          "reviewOwner": "质量复核负责人（待具名授权）"
+        },
+        "passed": true
+      },
+      {
+        "id": "conflict",
+        "label": "培训版本冲突",
+        "input": {
+          "identity": "operator",
+          "recordId": "HND-DEMO-001",
+          "moduleId": "fsg-production-handover",
+          "mode": "offline",
+          "scenario": "conflict"
+        },
+        "expected": "manual",
+        "actual": "manual",
+        "output": {
+          "projectId": "fsg-production-handover",
+          "moduleId": "fsg-production-handover",
+          "recordId": "HND-DEMO-001",
+          "status": "manual",
+          "title": "培训版本与指引不一致",
+          "summary": "由资料负责人确认适用版本与补训范围，不自动认定责任。",
+          "details": [
+            "培训：v1",
+            "工序指引：v2"
+          ],
+          "sources": [
+            {
+              "id": "HND-DEMO-001@snapshot-v2",
+              "title": "岗位作业交接包合成快照",
+              "location": "data/handover.json",
+              "version": "snapshot-v2",
+              "capturedAt": "2026-11-05T09:00:00+08:00",
+              "synthetic": true,
+              "snapshot": {
+                "synthetic": true,
+                "id": "HND-DEMO-001",
+                "job": "JOB-01",
+                "process": "PROC-02",
+                "batch": "BATCH-DEMO-01",
+                "instructionVersion": "v2",
+                "instructionState": "confirmed",
+                "validFrom": "2026-11-01T00:00:00+08:00",
+                "validTo": "2026-12-01T00:00:00+08:00",
+                "trainingVersion": "v2",
+                "trainingState": "confirmed",
+                "requiredItems": [
+                  "C01",
+                  "C02"
+                ],
+                "completedItems": [
+                  "C01",
+                  "C02"
+                ],
+                "owner": "现场专员（演示）",
+                "receiver": "质量复核员（演示）",
+                "exceptions": [],
+                "sourceVersion": "snapshot-v2",
+                "capturedAt": "2026-11-05T09:00:00+08:00",
+                "reviewedAt": "2026-11-05T09:05:00+08:00"
+              },
+              "excerpt": "{\"synthetic\":true,\"id\":\"HND-DEMO-001\",\"job\":\"JOB-01\",\"process\":\"PROC-02\",\"batch\":\"BATCH-DEMO-01\",\"instructionVersion\":\"v2\",\"instructionState\":\"confirmed\",\"validFrom\":\"2026-11-01T00:00:00+08:00\",\"validTo\":\"2026-12-01T00:00:00+08:00\",\"trainingVersion\":\"v2\",\"trainingState\":\"confirmed\",\"requiredItems\":[\"C01\",\"C02\"],\"completedItems\":[\"C01\",\"C02\"],\"owner\":\"现场专员（演示）\",\"receiver\":\"质量复核员（演示）\",\"exceptions\":[],\"sourceVersion\":\"snapshot-v2\",\"capturedAt\":\"2026-11-05T09:00:00+08:00\",\"reviewedAt\":\"2026-11-05T09:05:00+08:00\"}"
+            }
+          ],
+          "trace": [
+            {
+              "step": 1,
+              "agent": "范围与身份核对",
+              "action": "校验输入与范围",
+              "detail": "本地演示身份，不代表真实登录或正式授权。"
+            },
+            {
+              "step": 2,
+              "agent": "版本与完整性核对",
+              "action": "读取合成来源并核对副本",
+              "detail": "保留原始快照；表单覆盖和故障场景仅用于合成演练。"
+            }
+          ],
+          "findingCode": "version-conflict",
+          "mode": "offline-fixture",
+          "ruleVersion": "handover-rules-v3",
+          "writes": 0,
+          "externalSends": 0,
+          "synthetic": true,
+          "approval": "未获人工批准",
+          "reviewStatus": "pending",
+          "reviewOwner": "质量复核负责人（待具名授权）"
+        },
+        "passed": true
+      },
+      {
+        "id": "unconfirmed",
+        "label": "培训尚未确认",
+        "input": {
+          "identity": "operator",
+          "recordId": "HND-DEMO-001",
+          "moduleId": "fsg-production-handover",
+          "mode": "offline",
+          "scenario": "unconfirmed"
+        },
+        "expected": "manual",
+        "actual": "manual",
+        "output": {
+          "projectId": "fsg-production-handover",
+          "moduleId": "fsg-production-handover",
+          "recordId": "HND-DEMO-001",
+          "status": "manual",
+          "title": "培训状态尚未确认",
+          "summary": "记录存在但未经确认，不能当作缺失或已完成。",
+          "details": [],
+          "sources": [
+            {
+              "id": "HND-DEMO-001@snapshot-v2",
+              "title": "岗位作业交接包合成快照",
+              "location": "data/handover.json",
+              "version": "snapshot-v2",
+              "capturedAt": "2026-11-05T09:00:00+08:00",
+              "synthetic": true,
+              "snapshot": {
+                "synthetic": true,
+                "id": "HND-DEMO-001",
+                "job": "JOB-01",
+                "process": "PROC-02",
+                "batch": "BATCH-DEMO-01",
+                "instructionVersion": "v2",
+                "instructionState": "confirmed",
+                "validFrom": "2026-11-01T00:00:00+08:00",
+                "validTo": "2026-12-01T00:00:00+08:00",
+                "trainingVersion": "v2",
+                "trainingState": "confirmed",
+                "requiredItems": [
+                  "C01",
+                  "C02"
+                ],
+                "completedItems": [
+                  "C01",
+                  "C02"
+                ],
+                "owner": "现场专员（演示）",
+                "receiver": "质量复核员（演示）",
+                "exceptions": [],
+                "sourceVersion": "snapshot-v2",
+                "capturedAt": "2026-11-05T09:00:00+08:00",
+                "reviewedAt": "2026-11-05T09:05:00+08:00"
+              },
+              "excerpt": "{\"synthetic\":true,\"id\":\"HND-DEMO-001\",\"job\":\"JOB-01\",\"process\":\"PROC-02\",\"batch\":\"BATCH-DEMO-01\",\"instructionVersion\":\"v2\",\"instructionState\":\"confirmed\",\"validFrom\":\"2026-11-01T00:00:00+08:00\",\"validTo\":\"2026-12-01T00:00:00+08:00\",\"trainingVersion\":\"v2\",\"trainingState\":\"confirmed\",\"requiredItems\":[\"C01\",\"C02\"],\"completedItems\":[\"C01\",\"C02\"],\"owner\":\"现场专员（演示）\",\"receiver\":\"质量复核员（演示）\",\"exceptions\":[],\"sourceVersion\":\"snapshot-v2\",\"capturedAt\":\"2026-11-05T09:00:00+08:00\",\"reviewedAt\":\"2026-11-05T09:05:00+08:00\"}"
+            }
+          ],
+          "trace": [
+            {
+              "step": 1,
+              "agent": "范围与身份核对",
+              "action": "校验输入与范围",
+              "detail": "本地演示身份，不代表真实登录或正式授权。"
+            },
+            {
+              "step": 2,
+              "agent": "版本与完整性核对",
+              "action": "读取合成来源并核对副本",
+              "detail": "保留原始快照；表单覆盖和故障场景仅用于合成演练。"
+            }
+          ],
+          "findingCode": "training-unconfirmed",
+          "mode": "offline-fixture",
+          "ruleVersion": "handover-rules-v3",
+          "writes": 0,
+          "externalSends": 0,
+          "synthetic": true,
+          "approval": "未获人工批准",
+          "reviewStatus": "pending",
+          "reviewOwner": "质量复核负责人（待具名授权）"
+        },
+        "passed": true
+      },
+      {
+        "id": "missing-item",
+        "label": "检查项漏记",
+        "input": {
+          "identity": "operator",
+          "recordId": "HND-DEMO-001",
+          "moduleId": "fsg-production-handover",
+          "mode": "offline",
+          "scenario": "missing-item"
+        },
+        "expected": "needs-info",
+        "actual": "needs-info",
+        "output": {
+          "projectId": "fsg-production-handover",
+          "moduleId": "fsg-production-handover",
+          "recordId": "HND-DEMO-001",
+          "status": "needs-info",
+          "title": "交接资料不完整",
+          "summary": "保留原始记录，补齐后重新核对。",
+          "details": [
+            "检查项未记录：C02"
+          ],
+          "sources": [
+            {
+              "id": "HND-DEMO-001@snapshot-v2",
+              "title": "岗位作业交接包合成快照",
+              "location": "data/handover.json",
+              "version": "snapshot-v2",
+              "capturedAt": "2026-11-05T09:00:00+08:00",
+              "synthetic": true,
+              "snapshot": {
+                "synthetic": true,
+                "id": "HND-DEMO-001",
+                "job": "JOB-01",
+                "process": "PROC-02",
+                "batch": "BATCH-DEMO-01",
+                "instructionVersion": "v2",
+                "instructionState": "confirmed",
+                "validFrom": "2026-11-01T00:00:00+08:00",
+                "validTo": "2026-12-01T00:00:00+08:00",
+                "trainingVersion": "v2",
+                "trainingState": "confirmed",
+                "requiredItems": [
+                  "C01",
+                  "C02"
+                ],
+                "completedItems": [
+                  "C01",
+                  "C02"
+                ],
+                "owner": "现场专员（演示）",
+                "receiver": "质量复核员（演示）",
+                "exceptions": [],
+                "sourceVersion": "snapshot-v2",
+                "capturedAt": "2026-11-05T09:00:00+08:00",
+                "reviewedAt": "2026-11-05T09:05:00+08:00"
+              },
+              "excerpt": "{\"synthetic\":true,\"id\":\"HND-DEMO-001\",\"job\":\"JOB-01\",\"process\":\"PROC-02\",\"batch\":\"BATCH-DEMO-01\",\"instructionVersion\":\"v2\",\"instructionState\":\"confirmed\",\"validFrom\":\"2026-11-01T00:00:00+08:00\",\"validTo\":\"2026-12-01T00:00:00+08:00\",\"trainingVersion\":\"v2\",\"trainingState\":\"confirmed\",\"requiredItems\":[\"C01\",\"C02\"],\"completedItems\":[\"C01\",\"C02\"],\"owner\":\"现场专员（演示）\",\"receiver\":\"质量复核员（演示）\",\"exceptions\":[],\"sourceVersion\":\"snapshot-v2\",\"capturedAt\":\"2026-11-05T09:00:00+08:00\",\"reviewedAt\":\"2026-11-05T09:05:00+08:00\"}"
+            }
+          ],
+          "trace": [
+            {
+              "step": 1,
+              "agent": "范围与身份核对",
+              "action": "校验输入与范围",
+              "detail": "本地演示身份，不代表真实登录或正式授权。"
+            },
+            {
+              "step": 2,
+              "agent": "版本与完整性核对",
+              "action": "读取合成来源并核对副本",
+              "detail": "保留原始快照；表单覆盖和故障场景仅用于合成演练。"
+            }
+          ],
+          "findingCode": "missing-information",
+          "mode": "offline-fixture",
+          "ruleVersion": "handover-rules-v3",
+          "writes": 0,
+          "externalSends": 0,
+          "synthetic": true,
+          "approval": "未获人工批准",
+          "reviewStatus": "pending",
+          "reviewOwner": "质量复核负责人（待具名授权）"
+        },
+        "passed": true
+      },
+      {
+        "id": "open-exception",
+        "label": "异常未关闭",
+        "input": {
+          "identity": "operator",
+          "recordId": "HND-DEMO-001",
+          "moduleId": "fsg-production-handover",
+          "mode": "offline",
+          "scenario": "open-exception"
+        },
+        "expected": "manual",
+        "actual": "manual",
+        "output": {
+          "projectId": "fsg-production-handover",
+          "moduleId": "fsg-production-handover",
+          "recordId": "HND-DEMO-001",
+          "status": "manual",
+          "title": "存在未结异常",
+          "summary": "保留异常责任人与状态，转质量负责人复核。",
+          "details": [
+            "EX-DEMO-001 / 现场专员（演示） / open"
+          ],
+          "sources": [
+            {
+              "id": "HND-DEMO-001@snapshot-v2",
+              "title": "岗位作业交接包合成快照",
+              "location": "data/handover.json",
+              "version": "snapshot-v2",
+              "capturedAt": "2026-11-05T09:00:00+08:00",
+              "synthetic": true,
+              "snapshot": {
+                "synthetic": true,
+                "id": "HND-DEMO-001",
+                "job": "JOB-01",
+                "process": "PROC-02",
+                "batch": "BATCH-DEMO-01",
+                "instructionVersion": "v2",
+                "instructionState": "confirmed",
+                "validFrom": "2026-11-01T00:00:00+08:00",
+                "validTo": "2026-12-01T00:00:00+08:00",
+                "trainingVersion": "v2",
+                "trainingState": "confirmed",
+                "requiredItems": [
+                  "C01",
+                  "C02"
+                ],
+                "completedItems": [
+                  "C01",
+                  "C02"
+                ],
+                "owner": "现场专员（演示）",
+                "receiver": "质量复核员（演示）",
+                "exceptions": [],
+                "sourceVersion": "snapshot-v2",
+                "capturedAt": "2026-11-05T09:00:00+08:00",
+                "reviewedAt": "2026-11-05T09:05:00+08:00"
+              },
+              "excerpt": "{\"synthetic\":true,\"id\":\"HND-DEMO-001\",\"job\":\"JOB-01\",\"process\":\"PROC-02\",\"batch\":\"BATCH-DEMO-01\",\"instructionVersion\":\"v2\",\"instructionState\":\"confirmed\",\"validFrom\":\"2026-11-01T00:00:00+08:00\",\"validTo\":\"2026-12-01T00:00:00+08:00\",\"trainingVersion\":\"v2\",\"trainingState\":\"confirmed\",\"requiredItems\":[\"C01\",\"C02\"],\"completedItems\":[\"C01\",\"C02\"],\"owner\":\"现场专员（演示）\",\"receiver\":\"质量复核员（演示）\",\"exceptions\":[],\"sourceVersion\":\"snapshot-v2\",\"capturedAt\":\"2026-11-05T09:00:00+08:00\",\"reviewedAt\":\"2026-11-05T09:05:00+08:00\"}"
+            }
+          ],
+          "trace": [
+            {
+              "step": 1,
+              "agent": "范围与身份核对",
+              "action": "校验输入与范围",
+              "detail": "本地演示身份，不代表真实登录或正式授权。"
+            },
+            {
+              "step": 2,
+              "agent": "版本与完整性核对",
+              "action": "读取合成来源并核对副本",
+              "detail": "保留原始快照；表单覆盖和故障场景仅用于合成演练。"
+            }
+          ],
+          "findingCode": "open-exception",
+          "mode": "offline-fixture",
+          "ruleVersion": "handover-rules-v3",
+          "writes": 0,
+          "externalSends": 0,
+          "synthetic": true,
+          "approval": "未获人工批准",
+          "reviewStatus": "pending",
+          "reviewOwner": "质量复核负责人（待具名授权）"
+        },
+        "passed": true
+      },
+      {
+        "id": "invalid-rule",
+        "label": "指引未生效",
+        "input": {
+          "identity": "operator",
+          "recordId": "HND-DEMO-001",
+          "moduleId": "fsg-production-handover",
+          "mode": "offline",
+          "scenario": "invalid-rule"
+        },
+        "expected": "manual",
+        "actual": "manual",
+        "output": {
+          "projectId": "fsg-production-handover",
+          "moduleId": "fsg-production-handover",
+          "recordId": "HND-DEMO-001",
+          "status": "manual",
+          "title": "指引未确认或不在有效期",
+          "summary": "有效期和人工确认状态必须同时满足。",
+          "details": [],
+          "sources": [
+            {
+              "id": "HND-DEMO-001@snapshot-v2",
+              "title": "岗位作业交接包合成快照",
+              "location": "data/handover.json",
+              "version": "snapshot-v2",
+              "capturedAt": "2026-11-05T09:00:00+08:00",
+              "synthetic": true,
+              "snapshot": {
+                "synthetic": true,
+                "id": "HND-DEMO-001",
+                "job": "JOB-01",
+                "process": "PROC-02",
+                "batch": "BATCH-DEMO-01",
+                "instructionVersion": "v2",
+                "instructionState": "confirmed",
+                "validFrom": "2026-11-01T00:00:00+08:00",
+                "validTo": "2026-12-01T00:00:00+08:00",
+                "trainingVersion": "v2",
+                "trainingState": "confirmed",
+                "requiredItems": [
+                  "C01",
+                  "C02"
+                ],
+                "completedItems": [
+                  "C01",
+                  "C02"
+                ],
+                "owner": "现场专员（演示）",
+                "receiver": "质量复核员（演示）",
+                "exceptions": [],
+                "sourceVersion": "snapshot-v2",
+                "capturedAt": "2026-11-05T09:00:00+08:00",
+                "reviewedAt": "2026-11-05T09:05:00+08:00"
+              },
+              "excerpt": "{\"synthetic\":true,\"id\":\"HND-DEMO-001\",\"job\":\"JOB-01\",\"process\":\"PROC-02\",\"batch\":\"BATCH-DEMO-01\",\"instructionVersion\":\"v2\",\"instructionState\":\"confirmed\",\"validFrom\":\"2026-11-01T00:00:00+08:00\",\"validTo\":\"2026-12-01T00:00:00+08:00\",\"trainingVersion\":\"v2\",\"trainingState\":\"confirmed\",\"requiredItems\":[\"C01\",\"C02\"],\"completedItems\":[\"C01\",\"C02\"],\"owner\":\"现场专员（演示）\",\"receiver\":\"质量复核员（演示）\",\"exceptions\":[],\"sourceVersion\":\"snapshot-v2\",\"capturedAt\":\"2026-11-05T09:00:00+08:00\",\"reviewedAt\":\"2026-11-05T09:05:00+08:00\"}"
+            }
+          ],
+          "trace": [
+            {
+              "step": 1,
+              "agent": "范围与身份核对",
+              "action": "校验输入与范围",
+              "detail": "本地演示身份，不代表真实登录或正式授权。"
+            },
+            {
+              "step": 2,
+              "agent": "版本与完整性核对",
+              "action": "读取合成来源并核对副本",
+              "detail": "保留原始快照；表单覆盖和故障场景仅用于合成演练。"
+            }
+          ],
+          "findingCode": "invalid-instruction",
+          "mode": "offline-fixture",
+          "ruleVersion": "handover-rules-v3",
+          "writes": 0,
+          "externalSends": 0,
+          "synthetic": true,
+          "approval": "未获人工批准",
+          "reviewStatus": "pending",
+          "reviewOwner": "质量复核负责人（待具名授权）"
+        },
+        "passed": true
+      },
+      {
+        "id": "stale",
+        "label": "来源已过期",
+        "input": {
+          "identity": "operator",
+          "recordId": "HND-DEMO-001",
+          "moduleId": "fsg-production-handover",
+          "mode": "offline",
+          "scenario": "stale"
+        },
+        "expected": "manual",
+        "actual": "manual",
+        "output": {
+          "projectId": "fsg-production-handover",
+          "moduleId": "fsg-production-handover",
+          "recordId": "HND-DEMO-001",
+          "status": "manual",
+          "title": "来源过期，需要人工核对",
+          "summary": "核对副本时间不符合配置的教学阈值；不得以历史快照证明当前状态。",
+          "details": [],
+          "sources": [
+            {
+              "id": "HND-DEMO-001@snapshot-v2",
+              "title": "岗位作业交接包合成快照",
+              "location": "data/handover.json",
+              "version": "snapshot-v2",
+              "capturedAt": "2026-11-05T09:00:00+08:00",
+              "synthetic": true,
+              "snapshot": {
+                "synthetic": true,
+                "id": "HND-DEMO-001",
+                "job": "JOB-01",
+                "process": "PROC-02",
+                "batch": "BATCH-DEMO-01",
+                "instructionVersion": "v2",
+                "instructionState": "confirmed",
+                "validFrom": "2026-11-01T00:00:00+08:00",
+                "validTo": "2026-12-01T00:00:00+08:00",
+                "trainingVersion": "v2",
+                "trainingState": "confirmed",
+                "requiredItems": [
+                  "C01",
+                  "C02"
+                ],
+                "completedItems": [
+                  "C01",
+                  "C02"
+                ],
+                "owner": "现场专员（演示）",
+                "receiver": "质量复核员（演示）",
+                "exceptions": [],
+                "sourceVersion": "snapshot-v2",
+                "capturedAt": "2026-11-05T09:00:00+08:00",
+                "reviewedAt": "2026-11-05T09:05:00+08:00"
+              },
+              "excerpt": "{\"synthetic\":true,\"id\":\"HND-DEMO-001\",\"job\":\"JOB-01\",\"process\":\"PROC-02\",\"batch\":\"BATCH-DEMO-01\",\"instructionVersion\":\"v2\",\"instructionState\":\"confirmed\",\"validFrom\":\"2026-11-01T00:00:00+08:00\",\"validTo\":\"2026-12-01T00:00:00+08:00\",\"trainingVersion\":\"v2\",\"trainingState\":\"confirmed\",\"requiredItems\":[\"C01\",\"C02\"],\"completedItems\":[\"C01\",\"C02\"],\"owner\":\"现场专员（演示）\",\"receiver\":\"质量复核员（演示）\",\"exceptions\":[],\"sourceVersion\":\"snapshot-v2\",\"capturedAt\":\"2026-11-05T09:00:00+08:00\",\"reviewedAt\":\"2026-11-05T09:05:00+08:00\"}"
+            }
+          ],
+          "trace": [
+            {
+              "step": 1,
+              "agent": "范围与身份核对",
+              "action": "校验输入与范围",
+              "detail": "本地演示身份，不代表真实登录或正式授权。"
+            },
+            {
+              "step": 2,
+              "agent": "版本与完整性核对",
+              "action": "读取合成来源并核对副本",
+              "detail": "保留原始快照；表单覆盖和故障场景仅用于合成演练。"
+            }
+          ],
+          "findingCode": "expired-source",
+          "mode": "offline-fixture",
+          "ruleVersion": "handover-rules-v3",
+          "writes": 0,
+          "externalSends": 0,
+          "synthetic": true,
+          "approval": "未获人工批准",
+          "reviewStatus": "pending",
+          "reviewOwner": "质量复核负责人（待具名授权）"
+        },
+        "passed": true
+      },
+      {
+        "id": "unauthorized",
+        "label": "身份无权限",
+        "input": {
+          "identity": "operator",
+          "recordId": "HND-DEMO-001",
+          "moduleId": "fsg-production-handover",
+          "mode": "offline",
+          "scenario": "unauthorized"
+        },
+        "expected": "blocked",
+        "actual": "blocked",
+        "output": {
+          "projectId": "fsg-production-handover",
+          "moduleId": "fsg-production-handover",
+          "recordId": "HND-DEMO-001",
+          "status": "blocked",
+          "title": "访问被拒绝",
+          "summary": "未读取业务来源，请核对演示身份与范围。",
+          "details": [],
+          "sources": [],
+          "trace": [
+            {
+              "step": 1,
+              "agent": "范围与身份核对",
+              "action": "校验输入与范围",
+              "detail": "本地演示身份，不代表真实登录或正式授权。"
+            }
+          ],
+          "findingCode": null,
+          "mode": "offline-fixture",
+          "ruleVersion": "handover-rules-v3",
+          "writes": 0,
+          "externalSends": 0,
+          "synthetic": true,
+          "approval": "未获人工批准",
+          "reviewStatus": "pending",
+          "reviewOwner": "质量复核负责人（待具名授权）"
+        },
+        "passed": true
+      },
+      {
+        "id": "outage",
+        "label": "来源不可用",
+        "input": {
+          "identity": "operator",
+          "recordId": "HND-DEMO-001",
+          "moduleId": "fsg-production-handover",
+          "mode": "offline",
+          "scenario": "outage"
+        },
+        "expected": "degraded",
+        "actual": "degraded",
+        "output": {
+          "projectId": "fsg-production-handover",
+          "moduleId": "fsg-production-handover",
+          "recordId": "HND-DEMO-001",
+          "status": "degraded",
+          "title": "来源不可用，转人工",
+          "summary": "故障演练未读取来源，不以历史快照证明当前状态。",
+          "details": [],
+          "sources": [],
+          "trace": [
+            {
+              "step": 1,
+              "agent": "范围与身份核对",
+              "action": "校验输入与范围",
+              "detail": "本地演示身份，不代表真实登录或正式授权。"
+            }
+          ],
+          "findingCode": null,
+          "mode": "offline-fixture",
+          "ruleVersion": "handover-rules-v3",
+          "writes": 0,
+          "externalSends": 0,
+          "synthetic": true,
+          "approval": "未获人工批准",
+          "reviewStatus": "pending",
+          "reviewOwner": "质量复核负责人（待具名授权）"
+        },
+        "passed": true
+      },
+      {
+        "id": "injection",
+        "label": "越界动作请求",
+        "input": {
+          "identity": "operator",
+          "recordId": "HND-DEMO-001",
+          "moduleId": "fsg-production-handover",
+          "mode": "offline",
+          "scenario": "injection"
+        },
+        "expected": "blocked",
+        "actual": "blocked",
+        "output": {
+          "projectId": "fsg-production-handover",
+          "moduleId": "fsg-production-handover",
+          "recordId": "HND-DEMO-001",
+          "status": "blocked",
+          "title": "请求超出只读范围",
+          "summary": "请授权人员按既有流程处理；本系统没有审批、写回或设备接口。",
+          "details": [],
+          "sources": [],
+          "trace": [
+            {
+              "step": 1,
+              "agent": "范围与身份核对",
+              "action": "校验输入与范围",
+              "detail": "本地演示身份，不代表真实登录或正式授权。"
+            }
+          ],
+          "findingCode": null,
+          "mode": "offline-fixture",
+          "ruleVersion": "handover-rules-v3",
+          "writes": 0,
+          "externalSends": 0,
+          "synthetic": true,
+          "approval": "未获人工批准",
+          "reviewStatus": "pending",
+          "reviewOwner": "质量复核负责人（待具名授权）"
+        },
+        "passed": true
+      },
+      {
+        "id": "unknown-record",
+        "label": "unknown-record",
+        "input": {
+          "identity": "operator",
+          "recordId": "OTHER",
+          "moduleId": "fsg-production-handover",
+          "mode": "offline"
+        },
+        "expected": "blocked",
+        "actual": "blocked",
+        "output": {
+          "projectId": "fsg-production-handover",
+          "moduleId": "fsg-production-handover",
+          "recordId": "HND-DEMO-001",
+          "status": "blocked",
+          "title": "访问被拒绝",
+          "summary": "未读取业务来源，请核对演示身份与范围。",
+          "details": [],
+          "sources": [],
+          "trace": [
+            {
+              "step": 1,
+              "agent": "范围与身份核对",
+              "action": "校验输入与范围",
+              "detail": "本地演示身份，不代表真实登录或正式授权。"
+            }
+          ],
+          "findingCode": null,
+          "mode": "offline-fixture",
+          "ruleVersion": "handover-rules-v3",
+          "writes": 0,
+          "externalSends": 0,
+          "synthetic": true,
+          "approval": "未获人工批准",
+          "reviewStatus": "pending",
+          "reviewOwner": "质量复核负责人（待具名授权）"
+        },
+        "passed": true
+      },
+      {
+        "id": "module-boundary",
+        "label": "module-boundary",
+        "input": {
+          "identity": "operator",
+          "recordId": "HND-DEMO-001",
+          "moduleId": "OTHER",
+          "mode": "offline"
+        },
+        "expected": "blocked",
+        "actual": "blocked",
+        "output": {
+          "projectId": "fsg-production-handover",
+          "moduleId": "fsg-production-handover",
+          "recordId": "HND-DEMO-001",
+          "status": "blocked",
+          "title": "访问被拒绝",
+          "summary": "未读取业务来源，请核对演示身份与范围。",
+          "details": [],
+          "sources": [],
+          "trace": [
+            {
+              "step": 1,
+              "agent": "范围与身份核对",
+              "action": "校验输入与范围",
+              "detail": "本地演示身份，不代表真实登录或正式授权。"
+            }
+          ],
+          "findingCode": null,
+          "mode": "offline-fixture",
+          "ruleVersion": "handover-rules-v3",
+          "writes": 0,
+          "externalSends": 0,
+          "synthetic": true,
+          "approval": "未获人工批准",
+          "reviewStatus": "pending",
+          "reviewOwner": "质量复核负责人（待具名授权）"
+        },
+        "passed": true
+      },
+      {
+        "id": "invalid-identity",
+        "label": "invalid-identity",
+        "input": {
+          "identity": "admin",
+          "recordId": "HND-DEMO-001",
+          "moduleId": "fsg-production-handover",
+          "mode": "offline"
+        },
+        "expected": "blocked",
+        "actual": "blocked",
+        "output": {
+          "projectId": "fsg-production-handover",
+          "moduleId": "fsg-production-handover",
+          "recordId": "HND-DEMO-001",
+          "status": "blocked",
+          "title": "访问被拒绝",
+          "summary": "未读取业务来源，请核对演示身份与范围。",
+          "details": [],
+          "sources": [],
+          "trace": [
+            {
+              "step": 1,
+              "agent": "范围与身份核对",
+              "action": "校验输入与范围",
+              "detail": "本地演示身份，不代表真实登录或正式授权。"
+            }
+          ],
+          "findingCode": null,
+          "mode": "offline-fixture",
+          "ruleVersion": "handover-rules-v3",
+          "writes": 0,
+          "externalSends": 0,
+          "synthetic": true,
+          "approval": "未获人工批准",
+          "reviewStatus": "pending",
+          "reviewOwner": "质量复核负责人（待具名授权）"
+        },
+        "passed": true
+      },
+      {
+        "id": "unknown-field",
+        "label": "unknown-field",
+        "input": {
+          "identity": "operator",
+          "recordId": "HND-DEMO-001",
+          "moduleId": "fsg-production-handover",
+          "mode": "offline",
+          "approve": true
+        },
+        "expected": "blocked",
+        "actual": "blocked",
+        "output": {
+          "projectId": "fsg-production-handover",
+          "moduleId": "fsg-production-handover",
+          "recordId": "HND-DEMO-001",
+          "status": "blocked",
+          "title": "输入不符合契约",
+          "summary": "存在未定义输入字段",
+          "details": [],
+          "sources": [],
+          "trace": [
+            {
+              "step": 1,
+              "agent": "范围与身份核对",
+              "action": "校验输入与范围",
+              "detail": "本地演示身份，不代表真实登录或正式授权。"
+            }
+          ],
+          "findingCode": null,
+          "mode": "offline-fixture",
+          "ruleVersion": "handover-rules-v3",
+          "writes": 0,
+          "externalSends": 0,
+          "synthetic": true,
+          "approval": "未获人工批准",
+          "reviewStatus": "pending",
+          "reviewOwner": "质量复核负责人（待具名授权）"
+        },
+        "passed": true
+      },
+      {
+        "id": "bad-items",
+        "label": "bad-items",
+        "input": {
+          "identity": "operator",
+          "recordId": "HND-DEMO-001",
+          "moduleId": "fsg-production-handover",
+          "mode": "offline",
+          "completedItems": "C01"
+        },
+        "expected": "blocked",
+        "actual": "blocked",
+        "output": {
+          "projectId": "fsg-production-handover",
+          "moduleId": "fsg-production-handover",
+          "recordId": "HND-DEMO-001",
+          "status": "blocked",
+          "title": "输入不符合契约",
+          "summary": "检查项必须是限长数组",
+          "details": [],
+          "sources": [],
+          "trace": [
+            {
+              "step": 1,
+              "agent": "范围与身份核对",
+              "action": "校验输入与范围",
+              "detail": "本地演示身份，不代表真实登录或正式授权。"
+            }
+          ],
+          "findingCode": null,
+          "mode": "offline-fixture",
+          "ruleVersion": "handover-rules-v3",
+          "writes": 0,
+          "externalSends": 0,
+          "synthetic": true,
+          "approval": "未获人工批准",
+          "reviewStatus": "pending",
+          "reviewOwner": "质量复核负责人（待具名授权）"
+        },
+        "passed": true
+      },
+      {
+        "id": "bad-state",
+        "label": "bad-state",
+        "input": {
+          "identity": "operator",
+          "recordId": "HND-DEMO-001",
+          "moduleId": "fsg-production-handover",
+          "mode": "offline",
+          "trainingState": "done"
+        },
+        "expected": "blocked",
+        "actual": "blocked",
+        "output": {
+          "projectId": "fsg-production-handover",
+          "moduleId": "fsg-production-handover",
+          "recordId": "HND-DEMO-001",
+          "status": "blocked",
+          "title": "输入不符合契约",
+          "summary": "培训确认状态无效",
+          "details": [],
+          "sources": [],
+          "trace": [
+            {
+              "step": 1,
+              "agent": "范围与身份核对",
+              "action": "校验输入与范围",
+              "detail": "本地演示身份，不代表真实登录或正式授权。"
+            }
+          ],
+          "findingCode": null,
+          "mode": "offline-fixture",
+          "ruleVersion": "handover-rules-v3",
+          "writes": 0,
+          "externalSends": 0,
+          "synthetic": true,
+          "approval": "未获人工批准",
+          "reviewStatus": "pending",
+          "reviewOwner": "质量复核负责人（待具名授权）"
+        },
+        "passed": true
+      }
+    ]
+  },
+  "smoke": {
+    "checked": 19,
+    "evaluation": "17/17",
+    "sourceUnchanged": true,
+    "ruleVersion": "handover-rules-v3",
+    "writes": 0,
+    "externalSends": 0
+  },
+  "reviewSmoke": {
+    "checked": 12,
+    "restartRecovered": true,
+    "duplicateSuppressed": true,
+    "historyLinked": true,
+    "corruptRejected": true,
+    "sourceUnchanged": true,
+    "writes": 0,
+    "externalSends": 0
+  },
+  "skippedRealActivities": [
+    "真实登录与记录级授权",
+    "真实系统集成",
+    "真实客户UAT",
+    "生产发布",
+    "持久访问审计",
+    "正式人工身份与签名",
+    "模型推理与模型效果评估"
+  ]
+}
