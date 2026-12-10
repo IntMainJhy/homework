@@ -14,7 +14,7 @@ async function api(path, payload, identity = input?.identity ?? 'operator') { //
   const headers = { 'X-Demo-Identity': identity }; // 此身份可自报，仅供合成演示，不宣称真实鉴权。
   const options = { headers, cache: 'no-store' }; // 不缓存业务来源。
   if (payload !== undefined) { options.method = 'POST'; headers['Content-Type'] = 'application/json'; options.body = JSON.stringify(payload); } // 业务执行用 JSON POST。
-  const response = await fetch(path, options); // 不调用外部服务。
+  const response = await fetch(new URL(path.slice(1), import.meta.url), options);
   const envelope = await response.json(); // 业务接口统一返回 JSON。
   if (!response.ok || envelope.ok !== true) throw Object.assign(new Error(envelope.error?.msg || '本地接口暂不可用'), { code: envelope.error?.code, status: response.status }); // 不把失败当成空结果。
   return envelope.data; // 业务状态由 data.status 单独判断。
@@ -92,8 +92,8 @@ function render() { // 沿用原有侧栏、指标和面板样式。
   const content = tab === 'workspace' ? `<section class="demo-agent-strip"><div><strong>01 范围与身份核对</strong></div><b>→</b><div><strong>02 版本与完整性核对</strong></div><b>→</b><div><strong>03 人工交接草稿</strong></div></section><div class="demo-workgrid">${formView()}${resultView()}</div>` : tab === 'evidence' ? evidenceView() : tab === 'audit' ? auditView() : tab === 'review' ? reviewView() : evaluationView(); // 使用实际页面状态。
   document.title = product.product; // 设置中文页面标题。
   document.getElementById('demo-app').innerHTML = '<div class="demo-shell"><aside class="demo-sidebar"><div class="demo-brand"><b>交</b><div><strong>岗位作业交接核对助手</strong><small>FDE / RULE WORKSPACE</small></div></div>' + // 保留已有工作台框架。
-    `<div class="demo-project">${esc(product.name)}<small>课堂合成工作空间</small></div><nav aria-label="工作区">${navigation}</nav><div class="demo-scope"><small>交付边界</small><p>${esc(product.boundary)}</p><span>只读核对 · 人工复核</span></div><div class="demo-offline">本地合成演示<small>规则核对 · 无业务写回</small></div></aside>` +
-    `<main><header class="demo-top"><span>生产岗位培训与工序交接</span><span>本机合成演示 · 作业3</span></header><section class="demo-heading"><div><h1>${esc(product.product)}</h1><p>${esc(product.subtitle)}</p></div><span class="demo-version">${esc(state.ruleVersion)}</span></section>` + // 版本来自配置。
+    `<div class="demo-project">${esc(product.name)}<small>课堂合成工作空间</small></div><nav aria-label="工作区">${navigation}</nav><div class="demo-scope"><small>交付边界</small><p>${esc(product.boundary)}</p><span>只读核对 · 人工复核</span></div><div class="demo-offline">合成数据演示<small>规则核对 · 无业务写回</small></div></aside>` +
+    `<main><header class="demo-top"><span>生产岗位培训与工序交接</span><span>合成工作台 · 作业3</span></header><section class="demo-heading"><div><h1>${esc(product.product)}</h1><p>${esc(product.subtitle)}</p></div><span class="demo-version">${esc(state.ruleVersion)}</span></section>` +
     `<div class="demo-metrics"><article><small>当前业务对象</small><strong>${esc(product.record)}</strong><span>合成样本</span></article><article><small>规则处理节点</small><strong>3</strong><span>确定性编排</span></article><article><small>当前处理状态</small><strong class="metric-status">${esc(result ? statusNames[result.status] : lastError ? '请求失败或被拒' : '尚未运行')}</strong><span>人工批准 0</span></article><article><small>教学时效阈值</small><strong>${state.maxAgeMinutes} 分钟</strong><span>使用固定合成核对时间</span></article></div>${content}` + // 不将历史样本当作实时状态。
     `<footer>${esc(state.assignment)} · 合成训练不代表真实客户授权或验收 · 已保存草稿与意见可在人工复核记录中恢复</footer></main></div><div id="demo-message" role="status">${esc(lastError)}</div>`; // 错误消息使用安全文本。
   for (const button of document.querySelectorAll('[data-demo-tab]')) button.addEventListener('click', changeTab); // 绑定具名导航函数。

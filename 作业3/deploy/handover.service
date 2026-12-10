@@ -1,0 +1,26 @@
+[Unit]
+Description=Handover review workbench
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=handover
+StateDirectoryMode=0700
+WorkingDirectory=/srv/handover/current/app
+Environment=NODE_ENV=production
+Environment=HANDOVER_PUBLIC_ORIGIN=https://intmainjhy.cn
+ExecStart=/usr/bin/node server.mjs
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=15s
+MemoryHigh=128M
+MemoryMax=192M
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

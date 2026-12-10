@@ -18,6 +18,9 @@
 
 ## 运行和验证
 
+- [服务器公开演示](https://intmainjhy.cn/handover/)可直接核对并下载浏览器复核记录。
+- [服务器复核工作台](https://intmainjhy.cn/handover/workbench/)需登录，复核记录由服务器持久保存。[部署与验证说明](作业3/deploy/README.md)
+
 使用 Node.js 22 或 24，唯一必装运行依赖为锁定的 `yaml@2.9.1`。
 
 ```sh
@@ -32,6 +35,6 @@ npm --prefix 作业2/src test
 node 作业2/src/verify.mjs 作业2/work-evidence/review-dec03
 ```
 
-[GitHub Pages 公开演示](https://intmainjhy.github.io/homework/)可核对合成样本，人工确认后记录意见并下载相应 JSON。网页记录在切换场景或刷新后重置。包含模型与复核持久化的完整服务仅在本机监听。演示身份可自报，JSONL 日志适用于单进程课堂验证。真实企业数据、生产鉴权、外部通知、审批和设备动作均在交付范围外。
+[GitHub Pages 公开演示](https://intmainjhy.github.io/homework/)也可核对合成样本及下载浏览器复核记录。服务器由 Nginx 转发到回环工作台，登录后的课堂演示身份可切换以验证操作范围。可选模型仍可按本机指南启动。真实企业数据、正式业务鉴权、外部通知、审批和设备动作均在交付范围外。
 
 [第三方来源与许可说明](THIRD_PARTY_NOTICES.md)

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'; // 使用系统临时目录。
 import { join } from 'node:path'; // 组合测试路径。
 import { createReviewStore } from './review.mjs'; // 注入独立复核存储。
 import { once } from 'node:events'; // 等待真实监听事件。
+import { get } from 'node:http';
 import { loadConfig, createSnapshotReader } from './config.mjs'; // 唯一配置。
 import { createDemoServer } from './server.mjs'; // 实际服务入口。
 const config = await loadConfig(); // 不使用测试专用运行配置文件。
@@ -40,6 +41,33 @@ function post(patch = {}) { // 公用固定合成范围。
 function expectFailure(response, status, code) { // 错误不应带出业务来源。
   assert.equal(response.status, status); assert.equal(response.body.ok, false); assert.equal(response.body.data, null); assert.equal(response.body.error.code, code); assert.equal(typeof response.body.error.msg, 'string'); // 验证统一契约。
 } // 结束错误断言。
+
+test('HTTP：代理模式要求配置的 HTTPS 来源及回环上游 Host', async t => {
+  const publicOrigin = 'https://handover.example';
+  const proxyServer = createDemoServer(config, readSource, undefined, undefined, { publicOrigin });
+  const listening = once(proxyServer, 'listening');
+  proxyServer.listen(0, config.server.host);
+  t.after(() => new Promise(resolve => proxyServer.close(resolve)));
+  await listening;
+  const url = 'http://127.0.0.1:' + proxyServer.address().port + '/api/state';
+  function request(headers) {
+    return new Promise((resolve, reject) => {
+      get(url, { headers: { 'X-Demo-Identity': 'operator', ...headers } }, async response => {
+        try {
+          let body = '';
+          for await (const chunk of response) body += chunk;
+          resolve({ status: response.statusCode, body: JSON.parse(body) });
+        } catch (error) {
+          reject(error);
+        }
+      }).on('error', reject);
+    });
+  }
+  assert.equal((await request({ Origin: publicOrigin })).body.ok, true);
+  expectFailure(await request({ Origin: 'https://other.example' }), 403, 'ORIGIN_FORBIDDEN');
+  expectFailure(await request({ Host: 'handover.example', Origin: publicOrigin }), 403, 'ORIGIN_FORBIDDEN');
+  assert.throws(() => createDemoServer(config, undefined, undefined, undefined, { publicOrigin: publicOrigin + '/path' }), /INVALID_PUBLIC_ORIGIN/);
+});
 /** 验证静态页面；入参无；出参为异步完成；错误 MIME 或脚本加载路径失败即断言。 */
 test('HTTP：页面和 ESM 保持静态资源格式', async function staticAssets() { // 不把页面包装成 JSON。
   const response = await fetch(base + '/'); // 真实页面请求。

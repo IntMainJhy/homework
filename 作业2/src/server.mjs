@@ -9,6 +9,13 @@ import { success, failure } from './response.mjs'; // 统一响应。
 import { createReviewAdvisor } from './model.mjs';
 import { canReview } from './review-policy.mjs';
 const staticFiles = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['index.html', 'text/html']], ['/app.js', ['app.js', 'text/javascript']], ['/style.css', ['style.css', 'text/css']]]); // 不发布配置、数据或服务端源码。
+
+function validatePublicOrigin(value) {
+  if (!value) return null;
+  const url = new URL(value);
+  if (url.protocol !== 'https:' || url.origin !== value) throw new Error('INVALID_PUBLIC_ORIGIN');
+  return url.origin;
+}
 /** 创建公开错误；入参为状态、错误码和中文信息；出参为 Error；不携带内部原文。 */
 function requestError(status, code, message) { // 只允许受控信息返回客户端。
   return Object.assign(new Error(message), { status, code }); // 标记可公开异常。
@@ -37,7 +44,8 @@ function sendJson(response, status, body) { // 成功和失败使用一致的头
   response.end(JSON.stringify(body)); // 仅响应当前本机请求，不执行外部业务发送。
 } // 结束 JSON 发送。
 /** 创建服务；入参为已验证配置、可注入读取器和本地复核存储；出参为未监听服务；创建过程不读取业务数据。 */
-export function createDemoServer(config, readSnapshot = createSnapshotReader(config), reviewStore = createReviewStore(config), advise = createReviewAdvisor()) {
+export function createDemoServer(config, readSnapshot = createSnapshotReader(config), reviewStore = createReviewStore(config), advise = createReviewAdvisor(), { publicOrigin } = {}) {
+  const proxyOrigin = validatePublicOrigin(publicOrigin);
   const context = { config, readSnapshot }; // 不设置全局业务快照。
   const server = http.createServer(handleRequest); // 不引入中间件。
   server.requestTimeout = config.server.requestTimeoutMs; // 请求接收超时。
@@ -59,7 +67,8 @@ export function createDemoServer(config, readSnapshot = createSnapshotReader(con
   async function handleRequest(request, response) { // 所有业务均在本机执行。
     try { // 集中处理接口异常。
       const expectedHost = config.server.host + ':' + server.address().port; // 使用实际监听端口。
-      if (request.headers.host !== expectedHost || (request.headers.origin && request.headers.origin !== 'http://' + expectedHost)) throw requestError(403, 'ORIGIN_FORBIDDEN', '仅允许当前本机来源'); // 限制跨站及主机头绕过，不替代正式鉴权。
+      const expectedOrigin = proxyOrigin ?? 'http://' + expectedHost;
+      if (request.headers.host !== expectedHost || (request.headers.origin && request.headers.origin !== expectedOrigin)) throw requestError(403, 'ORIGIN_FORBIDDEN', '请求来源不匹配');
       const url = new URL(request.url, 'http://' + expectedHost); // 仅用于解析本机路径。
       if (staticFiles.has(url.pathname)) { // 静态资源限定固定映射。
         if (!['GET', 'HEAD'].includes(request.method)) throw requestError(405, 'METHOD_NOT_ALLOWED', '静态资源仅支持 GET 或 HEAD'); // 没有文件写接口。
@@ -120,9 +129,10 @@ export function createDemoServer(config, readSnapshot = createSnapshotReader(con
 /** 启动本地服务；入参无；出参为监听服务；配置错误或端口冲突时拒绝启动。 */
 export async function startServer() { // 不在启动时读取业务样本。
   const config = await loadConfig(); // 配置错误必须停止。
-  const server = createDemoServer(config, undefined, undefined, createReviewAdvisor({
+  const reviewStore = createReviewStore(config, process.env.STATE_DIRECTORY || undefined);
+  const server = createDemoServer(config, undefined, reviewStore, createReviewAdvisor({
     enabled: process.env.HANDOVER_LOCAL_MODEL === '1',
-  }));
+  }), { publicOrigin: process.env.HANDOVER_PUBLIC_ORIGIN });
   /** 等待监听；入参为完成和失败回调；出参无；监听错误拒绝。 */
   await new Promise(function listen(resolveListen, rejectListen) { // 启动失败不能被吞掉。
     server.once('error', rejectListen); // 接收端口冲突等异常。
@@ -138,4 +148,8 @@ function startupFailed(error) { // 不输出堆栈。
   console.error(error.code === 'EADDRINUSE' ? '启动失败：配置端口已被占用，请修改 config.yaml' : '启动失败：请检查 config.yaml、依赖及 Node.js 版本'); // 提供可操作提示。
   process.exitCode = 1; // 方便验证脚本判断。
 } // 结束启动错误处理。
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) startServer().catch(startupFailed); // 被测试导入时不自动启动。
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  startServer().then(server => {
+    process.once('SIGTERM', () => server.close());
+  }).catch(startupFailed);
+}
