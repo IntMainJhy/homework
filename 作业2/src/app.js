@@ -299,7 +299,7 @@ function render() {
     </div></header><main class="main-content" id="main-view">${content}<footer class="footnote"><span>合成培训数据 · ${state.workspace === 'guest' ? '本浏览器记录保留 7 天' : teamPage ? '角色共享台账' : '只读核对'}</span><code>${esc(state.ruleVersion)}</code></footer></main>`;
   if (page === 'review') drawRecent();
   if (isDesk() && !deskRow) drawDesk();
-  if (pending) root.querySelectorAll('input,select,textarea').forEach(control => { control.disabled = true; });
+  if (pending) root.querySelectorAll('input, select, textarea, button[data-action], button[type="submit"]').forEach(control => { control.disabled = true; });
 }
 
 function deskView() {
