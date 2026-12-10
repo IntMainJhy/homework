@@ -132,5 +132,5 @@ try {
   sample.disabled = scenario.disabled = form.querySelector('button[type="submit"]').disabled = false;
   showSelection();
 } catch {
-  showError('样本加载失败', '请刷新页面重试，或登录工作台。');
+  showError('样本加载失败', '请刷新页面重试，或进入工作台。');
 }

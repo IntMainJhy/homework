@@ -40,7 +40,7 @@ async function api(path, payload, identity = input?.identity ?? 'operator') {
   const response = await fetch(new URL(path, import.meta.url), options);
   const envelope = await response.json().catch(() => null);
   if (!response.ok || envelope?.ok !== true) {
-    throw Object.assign(new Error(envelope?.error?.msg || (response.status === 401 ? '登录已失效，请刷新页面重新登录。' : '服务暂不可用，请稍后重试。')), { code: envelope?.error?.code });
+    throw Object.assign(new Error(envelope?.error?.msg || (response.status === 401 ? '访问凭证已失效，请重新打开页面。' : '服务暂不可用，请稍后重试。')), { code: envelope?.error?.code });
   }
   return envelope.data;
 }
@@ -225,7 +225,7 @@ function render() {
     <a class="mobile-docs" href="https://github.com/IntMainJhy/homework" aria-label="项目文档">${icon('file')}</a></div>
     <nav aria-label="工作区">${nav}</nav></aside>
     <div class="app-body"><header class="topbar"><span class="workspace-path">${icon('handover')} 生产岗位工作区</span><a href="https://github.com/IntMainJhy/homework" target="_blank" rel="noopener">${icon('file')} 项目文档</a></header>
-    <main class="main-content" id="main-view">${content}<footer class="footnote"><span>合成培训数据 · 只读核对</span><code>${esc(state.ruleVersion)}</code></footer></main></div></div>`;
+    <main class="main-content" id="main-view">${content}<footer class="footnote"><span>合成培训数据 · ${state.workspace === 'guest' ? '本浏览器记录保留 7 天' : '只读核对'}</span><code>${esc(state.ruleVersion)}</code></footer></main></div></div>`;
   if (page === 'review') drawRecent();
   if (pending) root.querySelectorAll('input,select,textarea').forEach(control => { control.disabled = true; });
 }

@@ -77,7 +77,7 @@ test('HTTP：交接队列读取真实来源，草稿和意见按交接包隔离'
 
 test('HTTP：代理模式要求配置的 HTTPS 来源及回环上游 Host', async t => {
   const publicOrigin = 'https://handover.example';
-  const proxyServer = createDemoServer(config, readSource, undefined, undefined, { publicOrigin });
+  const proxyServer = createDemoServer(config, readSource, undefined, undefined, { publicOrigin, stateDirectory: directory });
   const listening = once(proxyServer, 'listening');
   proxyServer.listen(0, config.server.host);
   t.after(() => new Promise(resolve => proxyServer.close(resolve)));
@@ -171,3 +171,55 @@ test('HTTP：场景评估为实际 17 场景且不接受扩展输入', async fun
   assert.equal(response.body.ok, true); assert.equal(response.body.data.total, 17); assert.equal(response.body.data.passed, 17); // 实际运行全场景。
   expectFailure(await call('/api/evaluate', post({ request: '额外输入' })), 400, 'UNKNOWN_FIELD'); // 不能注入评估任务。
 }); // 结束评估接口测试。
+
+test('免登录工作台按浏览器隔离草稿，重启后可继续复核', async t => {
+  const stateDirectory = await mkdtemp(join(tmpdir(), 'handover-guests-'));
+  let host;
+  async function start() {
+    host = createDemoServer(config, readSource, createReviewStore(config, stateDirectory), undefined, {
+      publicOrigin: 'https://handover.example', stateDirectory,
+    });
+    host.listen(0, config.server.host);
+    await once(host, 'listening');
+  }
+  async function stop() {
+    host.closeAllConnections();
+    await new Promise(resolve => host.close(resolve));
+  }
+  t.after(async () => { await stop(); await rm(stateDirectory, { recursive: true, force: true }); });
+  await start();
+
+  function request(path, cookie, options = {}) {
+    return fetch('http://127.0.0.1:' + host.address().port + path, {
+      ...options,
+      headers: { 'X-Demo-Identity': 'operator', Cookie: cookie ?? '', ...options.headers },
+    });
+  }
+  async function visit() {
+    const state = await request('/guest/api/state');
+    assert.equal((await state.json()).data.workspace, 'guest');
+    const value = state.headers.get('set-cookie');
+    assert.match(value, /Secure; HttpOnly; SameSite=Lax/);
+    return value.split(';')[0];
+  }
+  const alice = await visit(), bob = await visit();
+  assert.notEqual(alice, bob);
+  const run = await request('/guest/api/run', alice, post());
+  const { draftId } = (await run.json()).data;
+  assert.ok(draftId);
+  const history = post({ draftId });
+  assert.equal((await request('/guest/api/reviews/history', bob, history)).status, 404);
+  const bobQueue = await (await request('/guest/api/records', bob)).json();
+  assert.ok(bobQueue.data.records.every(item => item.latest === null));
+  assert.equal((await request('/guest/api/reviews/history', undefined, history)).status, 409);
+  const shared = await request('/api/reviews/history', alice, { ...history, headers: { ...history.headers, 'X-Handover-Workspace': 'archive' } });
+  assert.equal(shared.status, 404);
+
+  await stop();
+  await start();
+  const review = post({ draftId, expectedRevision: 0, operationId: randomUUID(), opinion: 'acknowledged', reasonCodes: ['evidence-reviewed'], acknowledgement: true });
+  assert.equal((await request('/guest/api/reviews', alice, review)).status, 200);
+  const saved = (await (await request('/guest/api/reviews/history', alice, history)).json()).data;
+  assert.equal(saved.revision, 1);
+  assert.equal(saved.chain.verified, true);
+});

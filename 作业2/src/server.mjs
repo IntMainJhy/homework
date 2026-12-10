@@ -1,12 +1,13 @@
 import http from 'node:http'; // 只使用原生 HTTP。
 import { readFile } from 'node:fs/promises'; // 只读静态文件。
-import { resolve } from 'node:path'; // 解析直接运行入口。
+import { dirname, resolve } from 'node:path'; // 解析直接运行入口。
 import { pathToFileURL } from 'node:url'; // 比较模块地址。
-import { loadConfig, createSnapshotReader, handoverConfigs, isObject } from './config.mjs'; // 配置与延迟读取。
+import { CONFIG_PATH, loadConfig, createSnapshotReader, handoverConfigs, isObject } from './config.mjs'; // 配置与延迟读取。
 import { accessError, getDemoProduct, runProjectDemo, evaluateProjectDemo, demoScenarios } from './runtime.js'; // 服务端共用规则。
 import { createReviewStore, validateReview, opinions, reasons } from './review.mjs'; // 本地合成意见记录与追溯。
 import { success, failure } from './response.mjs'; // 统一响应。
 import { createReviewAdvisor } from './model.mjs';
+import { createGuestWorkspaces } from './guest-workspaces.mjs';
 import { canReview } from './review-policy.mjs';
 const staticFiles = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['index.html', 'text/html']], ['/app.js', ['app.js', 'text/javascript']], ['/icons.js', ['icons.js', 'text/javascript']], ['/style.css', ['style.css', 'text/css']], ['/handover-tray.webp', ['handover-tray.webp', 'image/webp']]]); // 不发布配置、数据或服务端源码。
 
@@ -46,12 +47,16 @@ function sendJson(response, status, body) { // 成功和失败使用一致的头
 /** 创建服务；入参为已验证配置、可注入读取器和本地复核存储；出参为未监听服务；创建过程不读取业务数据。 */
 export function createDemoServer(config, readSnapshot = createSnapshotReader(config), reviewStore = createReviewStore(config), advise = createReviewAdvisor(), { publicOrigin, stateDirectory } = {}) {
   const proxyOrigin = validatePublicOrigin(publicOrigin);
-  const records = new Map(Array.from(handoverConfigs(config), ([id, scope]) => [id, {
-    config: scope,
-    readSnapshot: () => readSnapshot(id),
-    store: id === config.access.recordId ? reviewStore : createReviewStore(scope, stateDirectory),
-  }]));
-  const defaultRecord = records.get(config.access.recordId); // 不设置全局业务快照。
+  const scopes = handoverConfigs(config);
+  function openRecords(directory, primaryStore) {
+    return new Map(Array.from(scopes, ([id, scope]) => [id, {
+      config: scope,
+      readSnapshot: () => readSnapshot(id),
+      store: id === config.access.recordId && primaryStore ? primaryStore : createReviewStore(scope, directory),
+    }]));
+  }
+  const sharedRecords = openRecords(stateDirectory, reviewStore);
+  const guestWorkspace = createGuestWorkspaces(stateDirectory ?? resolve(dirname(CONFIG_PATH), 'var'), openRecords);
   const server = http.createServer(handleRequest); // 不引入中间件。
   server.requestTimeout = config.server.requestTimeoutMs; // 请求接收超时。
   server.headersTimeout = Math.min(config.server.requestTimeoutMs, 60000); // 请求头接收超时。
@@ -63,7 +68,7 @@ export function createDemoServer(config, readSnapshot = createSnapshotReader(con
     socket.end('HTTP/1.1 400 Bad Request\r\nContent-Type: application/json; charset=utf-8\r\nConnection: close\r\nContent-Length: ' + Buffer.byteLength(body) + '\r\n\r\n' + body); // 明确长度并关闭。
   } // 结束协议错误处理。
   /** 检查演示访问；入参为请求、项目和任务；出参无；拒绝时抛出 403，不调用读取器。 */
-  function authorize(request, projectId, input) { // 必须由服务端检查，不能只隐藏前端按钮。
+  function authorize(records, request, projectId, input) { // 必须由服务端检查，不能只隐藏前端按钮。
     if (request.headers['x-demo-identity'] !== config.access.identity || request.headers['x-demo-identity'] !== input?.identity) throw requestError(403, 'FORBIDDEN', '演示身份未授权'); // 头和任务保持一致，但仍不是真实凭证。
     const selected = records.get(input.recordId === undefined ? config.access.recordId : input.recordId);
     const denied = selected ? accessError(selected.config, projectId, input) : 'SCOPE_FORBIDDEN'; // 检查项目、模块和记录范围。
@@ -77,6 +82,9 @@ export function createDemoServer(config, readSnapshot = createSnapshotReader(con
       const expectedOrigin = proxyOrigin ?? 'http://' + expectedHost;
       if (request.headers.host !== expectedHost || (request.headers.origin && request.headers.origin !== expectedOrigin)) throw requestError(403, 'ORIGIN_FORBIDDEN', '请求来源不匹配');
       const url = new URL(request.url, 'http://' + expectedHost); // 仅用于解析本机路径。
+      const guestRoute = url.pathname.startsWith('/guest/');
+      if (guestRoute) url.pathname = url.pathname.slice('/guest'.length);
+      const guest = guestRoute || (proxyOrigin && request.headers['x-handover-workspace'] !== 'archive');
       if (staticFiles.has(url.pathname)) { // 静态资源限定固定映射。
         if (!['GET', 'HEAD'].includes(request.method)) throw requestError(405, 'METHOD_NOT_ALLOWED', '静态资源仅支持 GET 或 HEAD'); // 没有文件写接口。
         const [file, type] = staticFiles.get(url.pathname); // 取可信文件名。
@@ -91,8 +99,11 @@ export function createDemoServer(config, readSnapshot = createSnapshotReader(con
       const queries = [...url.searchParams];
       const historyList = url.pathname === '/api/reviews' && request.method === 'GET';
       if (queries.length && !(historyList && queries.length === 1 && queries[0][0] === 'recordId')) throw requestError(400, 'UNKNOWN_QUERY', '查询参数不受支持');
+      if (request.headers['x-demo-identity'] !== config.access.identity) throw requestError(403, 'FORBIDDEN', '演示身份未授权');
+      const records = guest ? await guestWorkspace(request, response, url.pathname) : sharedRecords;
+      const defaultRecord = records.get(config.access.recordId);
       if (url.pathname === '/api/records') {
-        authorize(request, config.project.projectId, { identity: request.headers['x-demo-identity'] });
+        authorize(records, request, config.project.projectId, { identity: request.headers['x-demo-identity'] });
         const products = await Promise.all(Array.from(records, async ([id, record]) => {
           let product;
           try { product = getDemoProduct(record.config, await record.readSnapshot()); }
@@ -107,21 +118,21 @@ export function createDemoServer(config, readSnapshot = createSnapshotReader(con
         return;
       }
       if (historyList) {
-        const record = authorize(request, config.project.projectId, { identity: request.headers['x-demo-identity'], recordId: url.searchParams.get('recordId') ?? undefined });
+        const record = authorize(records, request, config.project.projectId, { identity: request.headers['x-demo-identity'], recordId: url.searchParams.get('recordId') ?? undefined });
         sendJson(response, 200, success(await record.store.list()));
         return;
       }
       if (url.pathname === '/api/state') { // 初始化表单也读取合成来源。
-        authorize(request, config.project.projectId, { identity: request.headers['x-demo-identity'] }); // 必须先通过演示授权。
+        authorize(records, request, config.project.projectId, { identity: request.headers['x-demo-identity'] }); // 必须先通过演示授权。
         let product; // 仅返回必要展示信息。
         try { product = getDemoProduct(config, await defaultRecord.readSnapshot()); } catch { throw requestError(503, 'SOURCE_UNAVAILABLE', '合成来源不可用，请检查数据文件'); } // 不用猜测填充表单。
-        sendJson(response, 200, success({ projectId: config.project.projectId, assignment: config.project.assignment, modules: config.project.modules, ruleVersion: config.rules.version, maxAgeMinutes: config.rules.maxAgeMinutes, limits: { request: config.rules.maxRequestLength, field: config.rules.maxFieldLength }, product, scenarios: demoScenarios, reviewOptions: { opinions, reasons, maxReasons: config.review.maxReasons } })); // 不返回完整配置或环境变量。
+        sendJson(response, 200, success({ workspace: guest ? 'guest' : 'shared', projectId: config.project.projectId, assignment: config.project.assignment, modules: config.project.modules, ruleVersion: config.rules.version, maxAgeMinutes: config.rules.maxAgeMinutes, limits: { request: config.rules.maxRequestLength, field: config.rules.maxFieldLength }, product, scenarios: demoScenarios, reviewOptions: { opinions, reasons, maxReasons: config.review.maxReasons } })); // 不返回完整配置或环境变量。
         return; // 完成状态响应。
       } // 结束初始化分支。
       const body = await readJson(request, config.server.maxBodyBytes); // 只接受有界 JSON。
       for (const key of Object.keys(body)) if (!['projectId', 'input'].includes(key)) throw requestError(400, 'UNKNOWN_FIELD', '请求包含未定义字段'); // 禁止顶层参数扩展权限。
       if (typeof body.projectId !== 'string' || !isObject(body.input)) throw requestError(400, 'INVALID_INPUT', '需要 projectId 字符串和 input 对象'); // 缺字段不自动赋权。
-      const record = authorize(request, body.projectId, body.input); // 在所有业务读取前检查权限。
+      const record = authorize(records, request, body.projectId, body.input); // 在所有业务读取前检查权限。
       if (url.pathname === '/api/reviews/history') { // 根据服务端草稿编号查询完整意见链。
         for (const key of Object.keys(body.input)) if (!['identity', 'moduleId', 'recordId', 'draftId'].includes(key)) throw requestError(400, 'UNKNOWN_FIELD', '历史查询包含未定义字段'); // 不允许读任意文件。
         if (typeof body.input.draftId !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.input.draftId)) throw requestError(400, 'INVALID_REVIEW', '草稿编号无效'); // 不将用户编号拼接为路径。
