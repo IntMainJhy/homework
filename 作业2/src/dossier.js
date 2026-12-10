@@ -5,8 +5,8 @@ export const escapeText = value => String(value ?? '').replace(/[&<>"']/g, chara
 
 export function dossier({ record, sample }, publicDemo = false) {
   const action = publicDemo
-    ? '<a class="dossier-switch" href="#sample">切换交接包 ' + icon('handover') + '</a>'
-    : '<button class="dossier-switch" type="button" data-action="nav:queue">切换交接包 ' + icon('handover') + '</button>';
+    ? '<a class="dossier-switch" href="#sample">切换交接包 ' + icon('switch') + '</a>'
+    : '<button class="dossier-switch" type="button" data-action="nav:queue">切换交接包 ' + icon('switch') + '</button>';
   const fields = [['layers', '生产批次', sample.batch], ['sliders', '岗位编号', sample.job], ['file', '工序指引', sample.process]];
   return `<section class="dossier" aria-labelledby="case-title"><div class="dossier-cover">
     <img class="station-art" src="./assembly-station.webp" alt="" width="900" height="600">

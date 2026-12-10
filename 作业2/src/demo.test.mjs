@@ -130,3 +130,19 @@ test('任务原文不进入轨迹或可导出结果，接收人只允许合成�
   assert.equal((await run({ receiver: '真实人员姓名' })).status, 'blocked'); // 不采集真实个人信息。
   assert.equal((await run({ completedItems: ['邮箱地址'] })).status, 'blocked'); // 不把任意文字放入证据。
 }); // 结束脱敏边界测试。
+
+test('角色列表按办理顺序和复核状态筛选，支持跨页和无匹配查询', async () => {
+  const { selectDrafts } = await import('./role-desk.js');
+  const drafts = Array.from({ length: 16 }, (_, i) => ({
+    draftId: 'draft-' + String(i).padStart(2, '0'), recordId: 'HND-001', packageTitle: '装配工序',
+    batch: 'BATCH-07', createdAt: new Date(Date.UTC(2026, 10, 1, i)).toISOString(),
+    reviewStatus: i === 0 ? 'opinion-recorded' : 'pending',
+  }));
+  const inbox = { inbox: true, query: '', status: 'all', page: 1 };
+  const audit = { ...inbox, inbox: false };
+  assert.equal(selectDrafts(drafts, inbox).rows[0].draftId, 'draft-01');
+  assert.equal(selectDrafts(drafts, { ...inbox, page: 2 }).rows.length, 3);
+  assert.equal(selectDrafts(drafts, { ...audit, query: 'batch-07' }).rows[0].draftId, 'draft-15');
+  assert.equal(selectDrafts(drafts, { ...audit, status: 'opinion-recorded', query: '装配' }).total, 1);
+  assert.equal(selectDrafts(drafts, { ...audit, query: 'missing' }).total, 0);
+});

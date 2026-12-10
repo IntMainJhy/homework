@@ -272,13 +272,22 @@ test('角色台账：登录、分工、跨角色追溯、工作区隔离与退�
   assert.ok(draftId);
   const opinion = { draftId, operationId: randomUUID(), expectedRevision: 0, opinion: 'escalated', reasonCodes: ['version-conflict'], acknowledgement: true };
   expectFailure(await postTeam('reviews', shift, opinion), 403, 'ROLE_FORBIDDEN');
+  expectFailure(await call('/guest/api/draft-index'), 404, 'NOT_FOUND');
+  expectFailure(await call(team + 'draft-index'), 401, 'LOGIN_REQUIRED');
   const quality = await signIn(accounts[1], shift.cookie);
+  const pendingDrafts = (await getTeam('draft-index', quality)).body.data.drafts;
+  assert.ok(pendingDrafts.some(row => row.recordId === 'HND-DEMO-002' && row.reviewStatus === 'pending'));
+  assert.ok(pendingDrafts.some(row => row.draftId === draftId && row.reviewStatus === 'pending' && row.batch && row.packageTitle));
   expectFailure(await getTeam('state', shift), 401, 'LOGIN_REQUIRED');
   expectFailure(await postTeam('run', quality, {}), 403, 'ROLE_FORBIDDEN');
   expectFailure(await postTeam('reviews', { ...quality, 'X-Handover-Account': 'shift.demo' }, opinion), 409, 'ACCOUNT_CHANGED');
   assert.equal((await postTeam('reviews', quality, opinion)).body.data.revision, 1);
 
   const audit = await signIn(accounts[2], quality.cookie);
+  const indexed = (await getTeam('draft-index', audit)).body.data.drafts.find(row => row.draftId === draftId);
+  assert.equal(indexed.reviewStatus, 'opinion-recorded');
+  assert.equal(indexed.revision, 1);
+  expectFailure(await getTeam('draft-index', { ...audit, 'X-Handover-Account': 'shift.demo' }), 409, 'ACCOUNT_CHANGED');
   const record = (await postTeam('reviews/history', audit, { draftId })).body.data;
   assert.equal(record.draftId, draftId);
   assert.equal(record.reviews[0].reviewer, 'quality.demo');

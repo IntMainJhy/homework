@@ -10,7 +10,7 @@ import { createReviewAdvisor } from './model.mjs';
 import { createDemoSessions, demoAccounts, profile } from './demo-auth.mjs';
 import { createGuestWorkspaces } from './guest-workspaces.mjs';
 import { canReview } from './review-policy.mjs';
-const staticFiles = new Map([['/', ['index.html', 'text/html']], ['/login', ['login.html', 'text/html']], ['/login.js', ['login.js', 'text/javascript']], ['/index.html', ['index.html', 'text/html']], ['/app.js', ['app.js', 'text/javascript']], ['/assembly-station.webp', ['assembly-station.webp', 'image/webp']], ['/dossier.js', ['dossier.js', 'text/javascript']], ['/icons.js', ['icons.js', 'text/javascript']], ['/style.css', ['style.css', 'text/css']], ['/handover-tray.webp', ['handover-tray.webp', 'image/webp']]]); // 不发布配置、数据或服务端源码。
+const staticFiles = new Map([['/', ['index.html', 'text/html']], ['/login', ['login.html', 'text/html']], ['/favicon.webp', ['favicon.webp', 'image/webp']], ['/login.js', ['login.js', 'text/javascript']], ['/index.html', ['index.html', 'text/html']], ['/app.js', ['app.js', 'text/javascript']], ['/role-desk.js', ['role-desk.js', 'text/javascript']], ['/assembly-station.webp', ['assembly-station.webp', 'image/webp']], ['/dossier.js', ['dossier.js', 'text/javascript']], ['/icons.js', ['icons.js', 'text/javascript']], ['/style.css', ['style.css', 'text/css']], ['/handover-tray.webp', ['handover-tray.webp', 'image/webp']]]); // 不发布配置、数据或服务端源码。
 
 function validatePublicOrigin(value) {
   if (!value) return null;
@@ -141,8 +141,10 @@ export function createDemoServer(config, readSnapshot = createSnapshotReader(con
         }
         return;
       }
-      if (!['/api/state', '/api/records', '/api/run', '/api/evaluate', '/api/reviews', '/api/reviews/history'].includes(url.pathname)) throw requestError(404, 'NOT_FOUND', '接口或资源不存在'); // 配置、数据和旧 project.json 均不可下载。
-      const allowedMethods = url.pathname === '/api/reviews' ? ['GET', 'POST'] : ['/api/state', '/api/records'].includes(url.pathname) ? ['GET'] : ['POST']; // 历史列表只读，提交意见必须 POST。
+      const draftIndex = team && url.pathname === '/api/draft-index';
+      if (!draftIndex && !['/api/state', '/api/records', '/api/run', '/api/evaluate', '/api/reviews', '/api/reviews/history'].includes(url.pathname)) throw requestError(404, 'NOT_FOUND', '接口或资源不存在'); // 配置、数据和旧 project.json 均不可下载。
+      const readOnly = draftIndex || ['/api/state', '/api/records'].includes(url.pathname);
+      const allowedMethods = url.pathname === '/api/reviews' ? ['GET', 'POST'] : readOnly ? ['GET'] : ['POST']; // 历史列表只读，提交意见必须 POST。
       if (!allowedMethods.includes(request.method)) throw requestError(405, 'METHOD_NOT_ALLOWED', '请求方法不支持'); // GET 不能执行业务核对或新增意见。
       const queries = [...url.searchParams];
       const historyList = url.pathname === '/api/reviews' && request.method === 'GET';
@@ -151,7 +153,7 @@ export function createDemoServer(config, readSnapshot = createSnapshotReader(con
       if (request.headers['x-demo-identity'] !== config.access.identity) throw requestError(403, 'FORBIDDEN', '演示身份未授权');
       let records;
       if (team) {
-        if (request.method === 'POST' && request.headers['x-handover-account'] !== account.username) throw requestError(409, 'ACCOUNT_CHANGED', '当前账号已变更，请刷新工作台。');
+        if ((request.method === 'POST' || request.headers['x-handover-account'] !== undefined) && request.headers['x-handover-account'] !== account.username) throw requestError(409, 'ACCOUNT_CHANGED', '当前账号已变更，请刷新工作台。');
         const required = { '/api/run': 'run', '/api/evaluate': 'evaluate', '/api/reviews': 'review' }[url.pathname];
         if (request.method === 'POST' && required && !account.permissions.includes(required)) throw requestError(403, 'ROLE_FORBIDDEN', '当前演示角色没有此项操作权限。');
         teamReady ??= seedTeam().catch(cause => { teamReady = undefined; throw cause; });
@@ -161,6 +163,11 @@ export function createDemoServer(config, readSnapshot = createSnapshotReader(con
         records = guest ? await guestWorkspace(request, response, url.pathname) : sharedRecords;
       }
       const defaultRecord = records.get(config.access.recordId);
+      if (draftIndex) {
+        const lists = await Promise.all(Array.from(records.values(), record => record.store.list({ fullIndex: true })));
+        sendJson(response, 200, success({ drafts: lists.flatMap(list => list.drafts) }));
+        return;
+      }
       if (url.pathname === '/api/records') {
         authorize(records, request, config.project.projectId, { identity: request.headers['x-demo-identity'] });
         const products = await Promise.all(Array.from(records, async ([id, record]) => {

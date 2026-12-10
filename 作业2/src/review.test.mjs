@@ -177,3 +177,17 @@ test('复核 HTTP：日志写入失败返回 503，不伪造已保存草稿', as
   const response = await call('/api/run', { identity: 'operator' }); // 正常规则也可能遇到保存失败。
   assert.equal(response.status, 503); assert.equal(response.body.ok, false); assert.equal(response.body.data, null); assert.equal(response.body.error.code, 'AUDIT_UNAVAILABLE'); // 不返回可误解的成功草稿。
 }); // 结束持久故障测试。
+
+test('团队索引包含超出最近列表的待办并保留原始交接包信息', async t => {
+  const custom = structuredClone(config);
+  custom.review.listLimit = 1;
+  const { store } = await fixture(t, custom);
+  const first = await draft(store), latest = await draft(store);
+  await store.recordReview(command(latest), sourceReader);
+  assert.deepEqual((await store.list()).drafts.map(row => row.draftId), [latest.draftId]);
+  const { drafts } = await store.list({ fullIndex: true });
+  assert.deepEqual(drafts.map(row => row.draftId), [latest.draftId, first.draftId]);
+  assert.equal(drafts[1].reviewStatus, 'pending');
+  assert.equal(drafts[0].reviewStatus, 'opinion-recorded');
+  assert.equal(drafts[0].batch, (await sourceReader()).batch);
+});

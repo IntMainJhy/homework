@@ -57,7 +57,7 @@ $('sign-in').addEventListener('submit', async event => {
 try {
   const data = await auth('accounts');
   accounts = data.accounts;
-  const glyphs = { 'shift.demo': 'checklist', 'quality.demo': 'shield', 'audit.demo': 'archive' };
+  const glyphs = { 'shift.demo': 'checklist', 'quality.demo': 'inbox', 'audit.demo': 'trace' };
   $('roles').innerHTML = accounts.map(account => `<button type="button" class="role-option" data-account="${esc(account.username)}" aria-pressed="false">
     <span class="role-symbol">${icon(glyphs[account.username])}</span><span><strong>${esc(account.label)}</strong><small>${esc(account.description)}</small></span>
     <span class="role-tick">${icon('check')}</span></button>`).join('');

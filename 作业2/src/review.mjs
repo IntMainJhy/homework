@@ -161,13 +161,19 @@ export function createReviewStore(config, baseDirectory = dirname(CONFIG_PATH), 
     return enqueue(schedule); // 串行读取。
   } // 结束历史查询。
   /** 列出最近草稿；入参无；出参为限额内摘要及链头；日志故障时拒绝，不伪造空列表。 */
-  async function list() { // 刷新或重启后从文件重建。
+  async function list({ fullIndex = false } = {}) {
     /** 列表事务；入参为已验证投影；出参为摘要列表；不返回自由任务原文。 */
     async function read(ledger) { // 不读取原始业务快照。
-      const drafts = []; // 仅返回最近配置数量。
-      for (const draft of [...ledger.drafts.values()].reverse().slice(0, config.review.listLimit)) { // 按服务端事件顺序显示。
+      const drafts = [];
+      for (const draft of [...ledger.drafts.values()].reverse()) {
+        if (!fullIndex && drafts.length >= config.review.listLimit) break;
         const reviews = ledger.reviews.get(draft.draftId); // 当前草稿意见集合。
-        drafts.push({ draftId: draft.draftId, createdAt: draft.createdAt, status: draft.result.status, revision: reviews.length, reviewStatus: reviews.length ? 'opinion-recorded' : 'pending', latestOpinion: reviews.at(-1)?.opinion ?? null, resultHash: draft.resultHash }); // 不把意见记录误显示为批准。
+        const summary = { draftId: draft.draftId, createdAt: draft.createdAt, status: draft.result.status, revision: reviews.length, reviewStatus: reviews.length ? 'opinion-recorded' : 'pending', latestOpinion: reviews.at(-1)?.opinion ?? null, resultHash: draft.resultHash };
+        if (fullIndex) {
+          const source = draft.result.sources[0].snapshot;
+          Object.assign(summary, { recordId: config.access.recordId, packageTitle: source.title ?? '基础工位交接', batch: source.batch, finding: draft.result.title });
+        }
+        drafts.push(summary); // 不把意见记录误显示为批准。
       } // 结束摘要生成。
       return reviewList(drafts, ledger.count, ledger.head); // 链完整不代表数字签名或真实身份。
     } // 结束列表事务。

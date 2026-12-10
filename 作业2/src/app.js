@@ -1,9 +1,10 @@
+import { deskShell, deskResults } from './role-desk.js';
 import { icon } from './icons.js';
 import { dossier, referenceSheet, escapeText as esc } from './dossier.js';
 
 const root = document.querySelector('#demo-app');
-const pageNames = { queue: '交接总览', workspace: '核对工作台', review: '复核记录', evidence: '来源证据', audit: '执行记录', evaluation: '场景评估' };
-const pageIcons = { queue: 'layers', workspace: 'checklist', review: 'archive', evidence: 'file', audit: 'clock', evaluation: 'chart' };
+const pageNames = { inbox: '复核待办', traces: '记录查询', queue: '交接总览', workspace: '核对工作台', review: '复核记录', evidence: '来源证据', audit: '执行记录', evaluation: '场景评估' };
+const pageIcons = { inbox: 'inbox', traces: 'trace', queue: 'layers', workspace: 'checklist', review: 'archive', evidence: 'file', audit: 'clock', evaluation: 'chart' };
 const statusNames = { review: '规则核对完成', 'needs-info': '待补资料', manual: '转人工核对', blocked: '请求被拒', degraded: '来源不可用' };
 const fieldIds = {
   'demo-scenario': 'scenario', 'demo-identity': 'identity', 'demo-module': 'moduleId',
@@ -18,7 +19,15 @@ let draftEdit = { opinion: '', reasons: [], confirmed: false };
 const teamPage = new URL('.', import.meta.url).pathname.endsWith('/team/');
 const loginUrl = new URL(teamPage ? '../login' : 'login', import.meta.url);
 const allowed = permission => state?.workspace !== 'team' || state.account.permissions.includes(permission);
-const pagePermission = { workspace: 'run', evidence: 'run', audit: 'run', evaluation: 'evaluate' };
+const desk = { drafts: [], query: '', status: 'all', page: 1 };
+let deskRow = null, deskLoadFailed = false;
+const isDesk = () => page === 'inbox' || page === 'traces';
+function navigation() {
+  if (!teamPage) return ['queue', 'workspace', 'review', 'evidence', 'audit', 'evaluation'];
+  if (allowed('run')) return ['workspace', 'queue', 'review', 'evidence', 'audit'];
+  if (allowed('review')) return ['inbox', 'review', 'queue'];
+  return ['traces', 'evaluation'];
+}
 window.addEventListener('pageshow', event => { if (teamPage && event.persisted) location.reload(); });
 
 const $ = id => document.getElementById(id);
@@ -94,7 +103,7 @@ function queueView() {
   const busy = pending === 'queue';
   const waiting = records.filter(item => item.latest?.reviewStatus === 'pending');
   const action = allowed('run') ? btn('进入核对', 'nav:workspace', 'arrow', 'button primary', busy)
-    : btn(allowed('review') && waiting.length ? '处理待复核' : '查看追溯记录', 'open-team-draft', 'arrow', 'button primary', busy);
+    : btn('查看复核待办', 'nav:inbox', 'inbox', 'button primary', busy);
   const tools = `<div class="page-actions">${btn('刷新', 'queue-refresh', 'reset', 'button', busy)}${action}</div>`;
   const title = `<div class="view-header"><div><h1>交接总览</h1><p>${esc(state.product.name)}</p></div>${tools}</div>`;
   if (busy || error) return title + (error ? alert(error) : '<div class="surface empty" role="status">正在读取交接包…</div>');
@@ -143,9 +152,10 @@ function inputField(id, value, maxlength, readonly = false) {
 }
 
 function formView() {
+  const run = `<button class="button ${result?.draftId ? '' : 'primary'}" id="run-button" form="demo-form" type="submit" ${pending ? 'disabled' : ''}>${icon('checklist')}<span>${pending === 'run' ? '正在核对…' : result ? '重新核对' : '运行核对'}</span></button>`;
   return `<section class="surface"><div class="section-head">
     <div class="section-icon">${icon('sliders')}</div><div><h2>交接资料</h2></div>
-    ${btn('恢复默认', 'reset', 'reset', 'button ghost', Boolean(pending))}
+    ${teamPage ? run : btn('恢复默认', 'reset', 'reset', 'button ghost', Boolean(pending))}
   </div><form id="demo-form" class="form-body">
     ${field('核对场景', `<select id="demo-scenario">${optionList(scenarios(), input.scenario)}</select>`)}
     <div class="fields">
@@ -166,7 +176,7 @@ function formView() {
         <p class="hint">仅填写合成资料。</p>
       </div>
     </details>
-    <div class="form-actions"><button class="button ${result?.draftId ? '' : 'primary'}" id="run-button" type="submit" ${pending ? 'disabled' : ''}>${icon('play')}<span>${pending === 'run' ? '正在核对…' : result ? '重新核对' : '运行核对'}</span></button></div>
+    <div class="form-actions">${teamPage ? btn('恢复默认', 'reset', 'reset', 'button ghost', Boolean(pending)) : run}</div>
   </form></section>`;
 }
 
@@ -235,9 +245,9 @@ function drawRecent() {
     : `<p class="hint list-empty">${pending === 'list' ? '正在读取草稿…' : query ? '没有匹配的草稿。' : '暂无已保存草稿。'}</p>`;
 }
 
-function reviewView() {
+function reviewDetail() {
   const draft = currentDraft;
-  const detail = draft ? `<div class="surface pad"><div class="surface-title"><div><h2 id="review-heading" tabindex="-1">${esc(draft.result.title)}</h2>
+  return draft ? `<div class="surface pad"><div class="surface-title"><div><h2 id="review-heading" tabindex="-1">${esc(draft.result.title)}</h2>
     <p>草稿 <code>${esc(draft.draftId.slice(0, 8))}</code> · 已记录 ${draft.revision} 条意见</p></div>${badge(draft.result.status)}</div>
     ${alert(notice, 'success')}${alert(error)}<p>${esc(draft.result.summary)}</p>
     ${draft.result.details.length ? `<ul class="finding-list">${draft.result.details.map(item => `<li>${icon('flag')}<span>${esc(item)}</span></li>`).join('')}</ul>` : ''}
@@ -259,34 +269,91 @@ function reviewView() {
     }))) : '<p class="hint">暂无意见。</p>'}
     <p class="hint">日志链${draft.chain.verified ? '已验证' : '不可用'} · ${draft.chain.eventCount} 个事件</p></div>
     </div>` : `<section class="surface pad">${alert(notice)}${alert(error)}${empty(pending === 'draft' ? '正在载入复核记录' : '请选择草稿', '')}</section>`;
+}
+function reviewView() {
   return `<div class="review-grid"><section class="surface record-pane"><div class="surface-title"><h2>最近草稿</h2>
     ${btn('刷新', 'refresh', 'reset', 'button ghost', Boolean(pending))}</div>
     ${field('交接包', `<select id="review-record">${optionList((records.length ? records : [{ id: product.record, product }]).filter(item => item.product).map(item => [item.id,item.id]), product.record)}</select>`)}
     ${field('按编号或状态搜索', `<input id="review-search" type="search" value="${esc(search)}" placeholder="例如：待补资料">`)}
-    <div id="review-list"></div></section><section class="review-detail">${detail}</section></div>`;
+    <div id="review-list"></div></section><section class="review-detail">${reviewDetail()}</section></div>`;
 }
 
 function sessionActions() {
-  if (teamPage) return `<a class="account-link role-identity" href="../login" title="切换演示账号" aria-label="切换演示账号，当前为${esc(state.account.label)}">${esc(state.account.label)} ${icon('handover')}</a>${btn('退出', 'logout', '', 'button ghost')}`;
+  if (teamPage) return `<a class="account-link role-identity" href="../login" title="切换演示账号" aria-label="切换演示账号，当前为${esc(state.account.label)}">${esc(state.account.label)} ${icon('switch')}</a>${btn('退出', 'logout', '', 'button ghost')}`;
   if (new URL('.', import.meta.url).pathname.endsWith('/archive/')) return '';
   return state.account ? '<a class="account-link" href="./team/">返回角色工作区</a>' : '<a class="account-link" href="./login">角色登录</a>';
 }
 
 function render() {
-  const nav = Object.keys(pageNames).filter(key => !pagePermission[key] || allowed(pagePermission[key])).map(key =>
+  const nav = navigation().map(key =>
     `<button type="button" class="nav-item" data-action="nav:${key}" ${page === key ? 'aria-current="page"' : ''} ${pending ? 'disabled' : ''}>${icon(pageIcons[key])}<span>${pageNames[key]}</span></button>`).join('');
   const content = page === 'workspace' ? `${dossier(product)}<div class="work-grid">${formView()}<div id="result-slot">${resultView()}</div></div>`
-    : page === 'queue' ? queueView()
+    : isDesk() ? deskView() : page === 'queue' ? queueView()
       : `<div class="page-title"><h1>${pageNames[page]}</h1></div>${{ review: reviewView, evidence: sourceView, audit: auditView, evaluation: evaluationView }[page]()}`;
   root.innerHTML = `<header class="site-header"><div class="site-bar">
     <div class="brand"><span class="brand-mark">${icon('handover')}</span><span>岗位交接</span></div>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="workspace-nav">${pageNames[page]} ${icon('menu')}</button>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="workspace-nav" aria-label="工作区导航，当前页面为${pageNames[page]}"><span class="nav-current">${pageNames[page]}</span> ${icon('menu')}</button>
     <nav id="workspace-nav" class="workspace-nav" aria-label="工作区">${nav}</nav>
     <a class="docs-link" href="https://github.com/IntMainJhy/homework" target="_blank" rel="noopener" aria-label="项目文档">${icon('file')}<span>项目文档</span></a>
     <div class="session-actions">${sessionActions()}</div>
     </div></header><main class="main-content" id="main-view">${content}<footer class="footnote"><span>合成培训数据 · ${state.workspace === 'guest' ? '本浏览器记录保留 7 天' : teamPage ? '角色共享台账' : '只读核对'}</span><code>${esc(state.ruleVersion)}</code></footer></main>`;
   if (page === 'review') drawRecent();
+  if (isDesk() && !deskRow) drawDesk();
   if (pending) root.querySelectorAll('input,select,textarea').forEach(control => { control.disabled = true; });
+}
+
+function deskView() {
+  if (deskRow) {
+    const back = page === 'inbox' ? '返回待办' : '返回查询';
+    return `<div class="desk-detail"><div class="desk-detail-head">${btn(back, 'desk-back', 'back', 'button ghost', Boolean(pending))}
+      <span>${esc(deskRow.packageTitle)} · <code>${esc(deskRow.recordId)}</code></span></div>
+      <section class="review-detail">${!currentDraft && error ? `<div class="surface pad">${alert(error)}${btn('重新读取', 'desk-retry', 'reset')}</div>` : reviewDetail()}</section></div>`;
+  }
+  return deskShell(page === 'inbox', desk, btn('刷新', 'desk-refresh', 'reset', 'button', Boolean(pending)));
+}
+function drawDesk() {
+  const pane = $('desk-results');
+  if (!pane) return;
+  if (pending === 'desk') pane.innerHTML = '<div class="empty" role="status">正在读取草稿…</div>';
+  else pane.innerHTML = (pending === 'export' ? '<p class="notice" role="status">正在生成追溯文件…</p>' : '') + alert(error) + alert(notice, 'success') + (deskLoadFailed ? '' : deskResults(page === 'inbox', desk));
+}
+async function loadDesk() {
+  deskRow = currentDraft = null;
+  error = notice = '';
+  pending = 'desk';
+  render();
+  try {
+    desk.drafts = (await api('api/draft-index')).drafts;
+    deskLoadFailed = false;
+  } catch (cause) {
+    error = cause.message;
+    deskLoadFailed = true;
+  } finally { pending = ''; render(); }
+}
+async function deskAction(id, exporting) {
+  const row = desk.drafts.find(draft => draft.draftId === id);
+  if (!row) return;
+  error = notice = '';
+  if (!exporting) {
+    deskRow = row;
+    currentDraft = null;
+    resetReview();
+  }
+  pending = exporting ? 'export' : 'draft';
+  render();
+  try {
+    const history = await apiInput('api/reviews/history', { draftId: row.draftId, recordId: row.recordId });
+    if (exporting) {
+      download(history, row.recordId + '-' + row.draftId + '.json');
+      notice = '已生成追溯文件 · ' + row.draftId.slice(0, 8);
+    } else currentDraft = history;
+  } catch (cause) { error = cause.message; }
+  finally {
+    pending = '';
+    render();
+    if (!exporting) focusHeading('review-heading');
+    else root.querySelector(`[data-action="desk-export"][data-draft="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+  }
 }
 
 function readFields() {
@@ -370,7 +437,7 @@ async function saveReview() {
     return;
   }
   const fields = {
-    draftId: currentDraft.draftId, expectedRevision: currentDraft.revision,
+    recordId: currentDraft.result.recordId, draftId: currentDraft.draftId, expectedRevision: currentDraft.revision,
     opinion: draftEdit.opinion, reasonCodes: draftEdit.reasons, acknowledgement: draftEdit.confirmed,
   };
   const fingerprint = JSON.stringify(fields);
@@ -387,8 +454,8 @@ async function saveReview() {
       result.reviewRevision = saved.revision;
     }
     try {
-      currentDraft = await apiInput('api/reviews/history', { draftId: fields.draftId });
-      recent = await readRecent();
+      currentDraft = await apiInput('api/reviews/history', { draftId: fields.draftId, recordId: fields.recordId });
+      if (!isDesk()) recent = await readRecent();
     } catch {
       currentDraft = null;
       notice += '未能刷新历史，请重新打开草稿。';
@@ -410,7 +477,12 @@ root.addEventListener('submit', event => {
 });
 
 root.addEventListener('input', event => {
-  if (event.target.id === 'review-search') {
+  if (event.target.id === 'desk-query') {
+    desk.query = event.target.value;
+    desk.page = 1;
+    notice = '';
+    drawDesk();
+  } else if (event.target.id === 'review-search') {
     search = event.target.value;
     drawRecent();
   } else if (event.target.closest('#demo-form') && (result || error)) {
@@ -425,6 +497,12 @@ root.addEventListener('input', event => {
 });
 
 root.addEventListener('change', event => {
+  if (event.target.id === 'desk-status') {
+    desk.status = event.target.value;
+    desk.page = 1;
+    notice = '';
+    drawDesk();
+  }
   if (event.target.id === 'review-record' && !pending && selectRecord(event.target.value)) void refreshReviews();
 });
 
@@ -458,7 +536,8 @@ root.addEventListener('click', async event => {
     if (control.classList.contains('dossier-switch')) queueFilter = 'all';
     page = action.slice(4);
     error = notice = '';
-    if (page === 'review') {
+    if (isDesk()) await loadDesk();
+    else if (page === 'review') {
       if (teamPage && !records.find(item => item.id === product.record)?.latest) {
         const populated = records.find(item => item.latest);
         if (populated) selectRecord(populated.id);
@@ -476,6 +555,28 @@ root.addEventListener('click', async event => {
     return;
   }
   switch (action) {
+    case 'desk-back':
+    case 'desk-refresh':
+      await loadDesk();
+      focusHeading('desk-title');
+      break;
+    case 'desk-retry': await deskAction(deskRow.draftId, false); break;
+    case 'desk-open':
+    case 'desk-export':
+      await deskAction(control.dataset.draft, action === 'desk-export');
+      break;
+    case 'desk-clear':
+      Object.assign(desk, { query: '', status: 'all', page: 1 });
+      notice = '';
+      render();
+      $('desk-query').focus();
+      break;
+    case 'desk-prev':
+    case 'desk-next':
+      desk.page = Number(control.dataset.page);
+      drawDesk();
+      focusHeading('desk-title');
+      break;
     case 'logout':
       control.disabled = true;
       try {
@@ -486,13 +587,6 @@ root.addEventListener('click', async event => {
         control.disabled = false;
       }
       break;
-    case 'open-team-draft': {
-      const item = records.find(row => row.latest?.reviewStatus === 'pending') ?? records.find(row => row.latest);
-      if (item) selectRecord(item.id);
-      page = 'review';
-      await refreshReviews(item?.latest.draftId);
-      break;
-    }
     case 'reset':
       advanced = false;
       result = null;
@@ -549,10 +643,12 @@ root.addEventListener('click', async event => {
 
 try {
   state = await api('api/state');
-  if (teamPage && allowed('review')) queueFilter = 'pending';
+  page = navigation()[0];
   product = state.product;
   input = structuredClone(product.defaults);
-  await loadQueue();
+  if (isDesk()) await loadDesk();
+  else if (page === 'queue') await loadQueue();
+  else render();
 } catch (cause) {
   root.innerHTML = `<main class="startup">${empty('工作台无法加载', esc(cause.message), 'flag')}<a class="button" href="./">重新加载</a></main>`;
 }
