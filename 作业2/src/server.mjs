@@ -7,9 +7,10 @@ import { accessError, getDemoProduct, runProjectDemo, evaluateProjectDemo, demoS
 import { createReviewStore, reviewList, validateReview, opinions, reasons } from './review.mjs'; // 本地合成意见记录与追溯。
 import { success, failure } from './response.mjs'; // 统一响应。
 import { createReviewAdvisor } from './model.mjs';
+import { createDemoSessions, demoAccounts, profile } from './demo-auth.mjs';
 import { createGuestWorkspaces } from './guest-workspaces.mjs';
 import { canReview } from './review-policy.mjs';
-const staticFiles = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['index.html', 'text/html']], ['/app.js', ['app.js', 'text/javascript']], ['/assembly-station.webp', ['assembly-station.webp', 'image/webp']], ['/dossier.js', ['dossier.js', 'text/javascript']], ['/icons.js', ['icons.js', 'text/javascript']], ['/style.css', ['style.css', 'text/css']], ['/handover-tray.webp', ['handover-tray.webp', 'image/webp']]]); // 不发布配置、数据或服务端源码。
+const staticFiles = new Map([['/', ['index.html', 'text/html']], ['/login', ['login.html', 'text/html']], ['/login.js', ['login.js', 'text/javascript']], ['/index.html', ['index.html', 'text/html']], ['/app.js', ['app.js', 'text/javascript']], ['/assembly-station.webp', ['assembly-station.webp', 'image/webp']], ['/dossier.js', ['dossier.js', 'text/javascript']], ['/icons.js', ['icons.js', 'text/javascript']], ['/style.css', ['style.css', 'text/css']], ['/handover-tray.webp', ['handover-tray.webp', 'image/webp']]]); // 不发布配置、数据或服务端源码。
 
 function validatePublicOrigin(value) {
   if (!value) return null;
@@ -58,6 +59,18 @@ export function createDemoServer(config, readSnapshot = createSnapshotReader(con
   const sharedRecords = openRecords(stateDirectory, (id, scope) => id === config.access.recordId ? reviewStore : createReviewStore(scope, stateDirectory));
   const emptyGuestRecords = openRecords(undefined, () => ({ list: () => reviewList() }));
   const guestWorkspace = createGuestWorkspaces(stateDirectory ?? resolve(dirname(CONFIG_PATH), 'var'), openRecords, emptyGuestRecords);
+  const sessions = createDemoSessions(Boolean(proxyOrigin));
+  const demoDirectory = resolve(stateDirectory ?? resolve(dirname(CONFIG_PATH), 'var'), 'role-demo');
+  const teamRecords = openRecords(demoDirectory, (_id, scope) => createReviewStore(scope, demoDirectory, 'quality.demo'));
+  let teamReady;
+  async function seedTeam() {
+    // Make the first reviewer/auditor visit actionable even before an operator has visited.
+    const example = teamRecords.get('HND-DEMO-002') ?? teamRecords.get(config.access.recordId);
+    if ((await example.store.list()).drafts.length) return;
+    const input = { identity: config.access.identity, recordId: example.config.access.recordId };
+    const result = await runProjectDemo(config.project.projectId, input, example);
+    if (canReview(result)) await example.store.recordDraft(result, input);
+  }
   const server = http.createServer(handleRequest); // 不引入中间件。
   server.requestTimeout = config.server.requestTimeoutMs; // 请求接收超时。
   server.headersTimeout = Math.min(config.server.requestTimeoutMs, 60000); // 请求头接收超时。
@@ -86,6 +99,19 @@ export function createDemoServer(config, readSnapshot = createSnapshotReader(con
       const guestRoute = url.pathname.startsWith('/guest/');
       if (guestRoute) url.pathname = url.pathname.slice('/guest'.length);
       const guest = guestRoute || (proxyOrigin && request.headers['x-handover-workspace'] !== 'archive');
+      if (url.pathname === '/team' || url.pathname === '/login/') {
+        response.writeHead(308, { Location: url.pathname === '/team' ? 'team/' : '../login', 'Cache-Control': 'no-store' });
+        response.end();
+        return;
+      }
+      const team = url.pathname.startsWith('/team/');
+      if (team) url.pathname = url.pathname.slice('/team'.length);
+      const account = sessions.account(request);
+      if (team && !account && ['/', '/index.html'].includes(url.pathname)) {
+        response.writeHead(303, { Location: '../login', 'Cache-Control': 'no-store' });
+        response.end();
+        return;
+      }
       if (staticFiles.has(url.pathname)) { // 静态资源限定固定映射。
         if (!['GET', 'HEAD'].includes(request.method)) throw requestError(405, 'METHOD_NOT_ALLOWED', '静态资源仅支持 GET 或 HEAD'); // 没有文件写接口。
         const [file, type] = staticFiles.get(url.pathname); // 取可信文件名。
@@ -94,14 +120,46 @@ export function createDemoServer(config, readSnapshot = createSnapshotReader(con
         response.end(request.method === 'HEAD' ? undefined : content); // 静态资源保留原格式。
         return; // 结束静态响应。
       } // 结束静态分支。
+      if (['/api/auth/accounts', '/api/auth/login', '/api/auth/logout'].includes(url.pathname)) {
+        if (url.search) throw requestError(400, 'UNKNOWN_QUERY', '账号接口不接受查询参数。');
+        if (url.pathname === '/api/auth/accounts') {
+          if (request.method !== 'GET') throw requestError(405, 'METHOD_NOT_ALLOWED', '请使用 GET。');
+          sendJson(response, 200, success({ accounts: demoAccounts.map(({ username, password, label, description }) => ({ username, password, label, description })), current: account ? profile(account) : null }));
+          return;
+        }
+        if (request.method !== 'POST') throw requestError(405, 'METHOD_NOT_ALLOWED', '请使用 POST。');
+        const body = await readJson(request, config.server.maxBodyBytes);
+        if (url.pathname === '/api/auth/logout') {
+          if (team && account && request.headers['x-handover-account'] !== account.username) throw requestError(409, 'ACCOUNT_CHANGED', '当前账号已变更，请刷新工作台。');
+          sessions.logout(request, response);
+          sendJson(response, 200, success({ signedOut: true }));
+        } else {
+          if (Object.keys(body).some(key => !['username', 'password'].includes(key))) throw requestError(400, 'UNKNOWN_FIELD', '登录只接受账号和密码。');
+          const signedIn = sessions.login(request, response, body);
+          if (!signedIn) throw requestError(401, 'INVALID_CREDENTIALS', '账号或密码不正确。');
+          sendJson(response, 200, success({ account: profile(signedIn) }));
+        }
+        return;
+      }
       if (!['/api/state', '/api/records', '/api/run', '/api/evaluate', '/api/reviews', '/api/reviews/history'].includes(url.pathname)) throw requestError(404, 'NOT_FOUND', '接口或资源不存在'); // 配置、数据和旧 project.json 均不可下载。
       const allowedMethods = url.pathname === '/api/reviews' ? ['GET', 'POST'] : ['/api/state', '/api/records'].includes(url.pathname) ? ['GET'] : ['POST']; // 历史列表只读，提交意见必须 POST。
       if (!allowedMethods.includes(request.method)) throw requestError(405, 'METHOD_NOT_ALLOWED', '请求方法不支持'); // GET 不能执行业务核对或新增意见。
       const queries = [...url.searchParams];
       const historyList = url.pathname === '/api/reviews' && request.method === 'GET';
       if (queries.length && !(historyList && queries.length === 1 && queries[0][0] === 'recordId')) throw requestError(400, 'UNKNOWN_QUERY', '查询参数不受支持');
+      if (team && !account) throw requestError(401, 'LOGIN_REQUIRED', '演示会话已结束，请重新登录。');
       if (request.headers['x-demo-identity'] !== config.access.identity) throw requestError(403, 'FORBIDDEN', '演示身份未授权');
-      const records = guest ? await guestWorkspace(request, response, url.pathname) : sharedRecords;
+      let records;
+      if (team) {
+        if (request.method === 'POST' && request.headers['x-handover-account'] !== account.username) throw requestError(409, 'ACCOUNT_CHANGED', '当前账号已变更，请刷新工作台。');
+        const required = { '/api/run': 'run', '/api/evaluate': 'evaluate', '/api/reviews': 'review' }[url.pathname];
+        if (request.method === 'POST' && required && !account.permissions.includes(required)) throw requestError(403, 'ROLE_FORBIDDEN', '当前演示角色没有此项操作权限。');
+        teamReady ??= seedTeam().catch(cause => { teamReady = undefined; throw cause; });
+        await teamReady;
+        records = teamRecords;
+      } else {
+        records = guest ? await guestWorkspace(request, response, url.pathname) : sharedRecords;
+      }
       const defaultRecord = records.get(config.access.recordId);
       if (url.pathname === '/api/records') {
         authorize(records, request, config.project.projectId, { identity: request.headers['x-demo-identity'] });
@@ -127,7 +185,7 @@ export function createDemoServer(config, readSnapshot = createSnapshotReader(con
         authorize(records, request, config.project.projectId, { identity: request.headers['x-demo-identity'] }); // 必须先通过演示授权。
         let product; // 仅返回必要展示信息。
         try { product = getDemoProduct(config, await defaultRecord.readSnapshot()); } catch { throw requestError(503, 'SOURCE_UNAVAILABLE', '合成来源不可用，请检查数据文件'); } // 不用猜测填充表单。
-        sendJson(response, 200, success({ workspace: guest ? 'guest' : 'shared', projectId: config.project.projectId, assignment: config.project.assignment, modules: config.project.modules, ruleVersion: config.rules.version, maxAgeMinutes: config.rules.maxAgeMinutes, limits: { request: config.rules.maxRequestLength, field: config.rules.maxFieldLength }, product, scenarios: demoScenarios, reviewOptions: { opinions, reasons, maxReasons: config.review.maxReasons } })); // 不返回完整配置或环境变量。
+        sendJson(response, 200, success({ workspace: team ? 'team' : guest ? 'guest' : 'shared', account: account ? profile(account) : null, projectId: config.project.projectId, assignment: config.project.assignment, modules: config.project.modules, ruleVersion: config.rules.version, maxAgeMinutes: config.rules.maxAgeMinutes, limits: { request: config.rules.maxRequestLength, field: config.rules.maxFieldLength }, product, scenarios: demoScenarios, reviewOptions: { opinions, reasons, maxReasons: config.review.maxReasons } })); // 不返回完整配置或环境变量。
         return; // 完成状态响应。
       } // 结束初始化分支。
       const body = await readJson(request, config.server.maxBodyBytes); // 只接受有界 JSON。

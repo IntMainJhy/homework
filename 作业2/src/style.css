@@ -335,3 +335,56 @@ button.attention-row:hover { background: #fbf8f5; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Account entry and role selection */
+.account-link, .guest-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.account-link { border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; font-size: .85rem; min-height: 37px; }
+.account-link:hover, .guest-link:hover { color: var(--primary); background: var(--pale); }
+.role-identity { font-weight: 600; }
+.session-actions { display: flex; align-items: center; gap: 5px; }
+.session-actions .button { min-height: 37px; font-size: .85rem; padding: 5px 8px; }
+.login-brand { text-decoration: none; }
+.guest-link { margin-left: auto; font-weight: 600; padding: 8px 0; font-size: .92rem; }
+.login-layout { max-width: 925px; margin: clamp(36px,8vh,96px) auto 32px; padding: 0 24px; display: grid; grid-template-columns: minmax(0,.87fr) minmax(0,1fr); align-items: center; gap: clamp(32px,5vw,74px); }
+.mobile-role-detail { display: none; }
+.role-catalog h2 { font-size: 1.4rem; margin-bottom: 4px; }
+.role-catalog > p { color: var(--muted); font-size: .92rem; }
+.login-illustration { display: block; width: 106px; height: 69px; object-fit: cover; border-radius: 8px; filter: saturate(.42); margin-bottom: 17px; }
+.role-list { display: grid; gap: 7px; margin-top: 15px; }
+.role-option { display: flex; align-items: center; text-align: left; gap: 12px; min-height: 66px; padding: 9px 12px; width: 100%; border-radius: 9px; border: 1px solid var(--line); background: white; color: var(--ink); cursor: pointer; }
+.role-option:hover { box-shadow: var(--card-shadow); }
+.role-option[aria-pressed="true"] { border-color: #7090b6; background: #f2f6fa; }
+.role-symbol, .login-emblem { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: #ecf0f4; color: #36577a; }
+.role-option small { display: block; color: var(--muted); margin-top: 2px; }
+.role-tick { color: var(--primary); margin-left: auto; visibility: hidden; }
+.role-option[aria-pressed="true"] .role-tick { visibility: visible; }
+.login-card { padding: clamp(24px,3vw,40px); }
+.login-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.login-heading h1 { font-size: clamp(1.65rem,3vw,2rem); }
+#sign-in { display: grid; gap: 17px; margin-top: 25px; }
+.password-field { position: relative; display: flex; }
+.password-field input { padding-right: 58px; }
+.password-field button { position: absolute; right: 3px; align-self: center; min-height: 36px; padding: 3px 9px; border: 0; background: transparent; color: var(--primary); font-size: .85rem; cursor: pointer; }
+#login-submit { width: 100%; }
+#login-error { color: #9b3a1b; font-size: .9rem; }
+.current-login { margin-top: 16px; color: var(--muted); font-size: .85rem; }
+@media (min-width: 821px) and (max-width: 1160px) {
+  .site-bar { gap: 10px; padding-inline: 15px; }
+  .nav-item { padding-inline: 7px; }
+  .site-bar .docs-link span { display: none; }
+}
+@media (max-width: 820px) {
+  .site-bar .session-actions .button, .site-bar .account-link { min-height: 38px; font-size: .79rem; padding-inline: 6px; }
+  .site-bar .docs-link { width: 28px; }
+  .site-bar:has(.role-identity) .docs-link { display: none; }
+  .site-bar:has(.role-identity) .nav-toggle { font-size: .82rem; padding-inline: 2px; }
+  .login-layout { grid-template-columns: minmax(0,1fr); max-width: 470px; gap: 18px; margin-top: 22px; padding-inline: 16px; }
+  .login-illustration { display: none; }
+  .role-list { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; margin-top: 10px; }
+  .role-option { min-height: 62px; flex-direction: column; justify-content: center; text-align: center; gap: 4px; padding: 6px 2px; }
+  .mobile-role-detail { display: block; min-height: 1.58em; margin-top: 6px; }
+  .role-option small, .role-tick { display: none; }
+  .role-symbol { width: 22px; height: 22px; background: transparent; }
+  .role-option strong { font-size: .88rem; }
+  #sign-in { margin-top: 18px; }
+}

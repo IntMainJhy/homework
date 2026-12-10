@@ -228,3 +228,110 @@ test('免登录工作台按浏览器隔离草稿，重启后可继续复核', as
   assert.equal(saved.revision, 1);
   assert.equal(saved.chain.verified, true);
 });
+
+test('角色台账：登录、分工、跨角色追溯、工作区隔离与退出', async () => {
+  const team = '/guest/team/api/';
+  const loginPage = await fetch(base + '/guest/login');
+  assert.equal(loginPage.status, 200);
+  assert.match(await loginPage.text(), /登录工作台/);
+  const entry = await fetch(base + '/guest/team/', { redirect: 'manual' });
+  assert.equal(entry.status, 303);
+  assert.equal(new URL(entry.headers.get('location'), entry.url).pathname, '/guest/login');
+  expectFailure(await call(team + 'state'), 401, 'LOGIN_REQUIRED');
+
+  const { accounts } = (await call('/guest/api/auth/accounts')).body.data;
+  assert.deepEqual(accounts.map(row => row.username), ['shift.demo', 'quality.demo', 'audit.demo']);
+  async function login({ username, password }, cookie = '') {
+    return fetch(base + '/guest/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify({ username, password }),
+    });
+  }
+  assert.equal((await login({ username: 'shift.demo', password: 'incorrect' })).status, 401);
+  async function signIn(account, previous = '') {
+    const res = await login(account, previous);
+    assert.equal(res.status, 200);
+    const setCookie = res.headers.get('set-cookie');
+    assert.match(setCookie, /HttpOnly; SameSite=Strict/);
+    assert.equal(Object.hasOwn((await res.json()).data.account, 'password'), false);
+    return { cookie: setCookie.split(';')[0], 'X-Handover-Account': account.username };
+  }
+  const shift = await signIn(accounts[0]);
+  const getTeam = (route, headers) => call(team + route, { headers });
+  function postTeam(route, headers, input) {
+    const options = post(input);
+    return call(team + route, { ...options, headers: { ...options.headers, ...headers } });
+  }
+  const state = (await getTeam('state', shift)).body.data;
+  assert.equal(state.workspace, 'team');
+  assert.deepEqual(state.account.permissions, ['run']);
+  const seeds = (await getTeam('records', shift)).body.data.records;
+  assert.equal(seeds.find(row => row.id === 'HND-DEMO-002').latest.reviewStatus, 'pending');
+  const run = await postTeam('run', shift, {});
+  assert.equal(run.status, 200);
+  const draftId = run.body.data.draftId;
+  assert.ok(draftId);
+  const opinion = { draftId, operationId: randomUUID(), expectedRevision: 0, opinion: 'escalated', reasonCodes: ['version-conflict'], acknowledgement: true };
+  expectFailure(await postTeam('reviews', shift, opinion), 403, 'ROLE_FORBIDDEN');
+  const quality = await signIn(accounts[1], shift.cookie);
+  expectFailure(await getTeam('state', shift), 401, 'LOGIN_REQUIRED');
+  expectFailure(await postTeam('run', quality, {}), 403, 'ROLE_FORBIDDEN');
+  expectFailure(await postTeam('reviews', { ...quality, 'X-Handover-Account': 'shift.demo' }, opinion), 409, 'ACCOUNT_CHANGED');
+  assert.equal((await postTeam('reviews', quality, opinion)).body.data.revision, 1);
+
+  const audit = await signIn(accounts[2], quality.cookie);
+  const record = (await postTeam('reviews/history', audit, { draftId })).body.data;
+  assert.equal(record.draftId, draftId);
+  assert.equal(record.reviews[0].reviewer, 'quality.demo');
+  assert.ok(record.chain.verified);
+  expectFailure(await postTeam('reviews', audit, opinion), 403, 'ROLE_FORBIDDEN');
+  expectFailure(await postTeam('run', audit, {}), 403, 'ROLE_FORBIDDEN');
+  const evaluation = (await postTeam('evaluate', audit, {})).body.data;
+  assert.equal(evaluation.passed, evaluation.total);
+  const guestVisit = await fetch(base + '/guest/api/state', { headers: { ...audit, 'X-Demo-Identity': 'operator' } });
+  const guestCookie = guestVisit.headers.get('set-cookie').split(';')[0];
+  for (const route of ['/api/reviews/history', '/guest/api/reviews/history']) {
+    const query = post({ draftId });
+    expectFailure(await call(route, { ...query, headers: { ...query.headers, cookie: guestCookie + '; ' + audit.cookie } }), 404, 'DRAFT_NOT_FOUND');
+  }
+  const logout = await call(team + 'auth/logout', { method: 'POST', headers: { ...audit, 'Content-Type': 'application/json' }, body: '{}' });
+  assert.equal(logout.status, 200);
+  expectFailure(await getTeam('state', audit), 401, 'LOGIN_REQUIRED');
+});
+
+test('角色会话：HTTPS 凭证随重启失效，共享草稿在重新登录后可恢复', async t => {
+  const stateDirectory = await mkdtemp(join(tmpdir(), 'handover-roles-'));
+  const options = { publicOrigin: 'https://handover.example', stateDirectory };
+  let service, origin;
+  async function start() {
+    service = createDemoServer(config, readSource, createReviewStore(config, stateDirectory), undefined, options);
+    service.listen(0, config.server.host);
+    await once(service, 'listening');
+    origin = 'http://' + config.server.host + ':' + service.address().port;
+  }
+  async function stop() {
+    service.closeAllConnections();
+    await new Promise(resolve => service.close(resolve));
+  }
+  t.after(async () => { if (service?.listening) await stop(); await rm(stateDirectory, { recursive: true, force: true }); });
+  async function signIn() {
+    const response = await fetch(origin + '/guest/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Origin: options.publicOrigin },
+      body: JSON.stringify({ username: 'quality.demo', password: 'ReviewDemo26' }),
+    });
+    assert.equal(response.status, 200);
+    const value = response.headers.get('set-cookie');
+    assert.match(value, /^__Host-handover-role=.+; Path=\/; HttpOnly; SameSite=Strict; Max-Age=28800; Secure$/);
+    return value.split(';')[0];
+  }
+  const readQueue = cookie => fetch(origin + '/guest/team/api/records', { headers: { cookie, 'X-Demo-Identity': 'operator' } });
+  await start();
+  const before = await signIn();
+  const draft = (await (await readQueue(before)).json()).data.records[1].latest;
+  assert.ok(draft?.draftId);
+  await stop();
+  await start();
+  assert.equal((await readQueue(before)).status, 401);
+  const after = await signIn();
+  const saved = (await (await readQueue(after)).json()).data.records[1].latest;
+  assert.equal(saved.draftId, draft.draftId);
+});

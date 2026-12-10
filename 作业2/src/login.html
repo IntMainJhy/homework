@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>角色登录 · 岗位交接</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./login.js"></script>
+</head>
+<body class="login-page">
+  <header class="site-header"><div class="site-bar">
+    <a class="brand login-brand" href="./"><span class="brand-mark" data-icon="handover"></span>岗位交接</a>
+    <a class="guest-link" href="./">访客体验 <span data-icon="arrow"></span></a>
+  </div></header>
+  <main class="login-layout">
+    <section class="role-catalog" aria-labelledby="catalog-title">
+      <img class="login-illustration" src="./assembly-station.webp" width="900" height="600" alt="">
+      <h2 id="catalog-title">演示账号</h2>
+      <p>选择角色即可填入账号和密码。</p>
+      <div id="roles" role="group" class="role-list" aria-label="演示角色"></div>
+      <p class="mobile-role-detail" id="role-detail" aria-live="polite"></p>
+    </section>
+    <section class="login-card surface" aria-labelledby="login-title">
+      <div class="login-heading"><span class="login-emblem" data-icon="shield"></span><h1 id="login-title">登录工作台</h1></div>
+      <p class="hint">三个角色共用演示台账，仅填写合成资料。</p>
+      <form id="sign-in">
+        <label class="field"><span>账号</span><input name="username" id="username" required maxlength="80" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="输入演示账号"></label>
+        <div class="field"><label for="password">密码</label><span class="password-field"><input name="password" id="password" type="password" required maxlength="128" autocomplete="current-password"><button type="button" id="show-password" aria-pressed="false" aria-controls="password">显示</button></span></div>
+        <p id="login-error" role="alert" class="field-error"></p>
+        <button type="submit" class="button primary" id="login-submit">登录 <span data-icon="arrow"></span></button>
+      </form>
+      <p class="current-login" id="current-login" hidden></p>
+    </section>
+  </main>
+</body>
+</html>

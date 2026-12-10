@@ -15,6 +15,12 @@ let page = 'queue', queueFilter = 'all', pending = '', error = '', notice = '', 
 let records = [], recent = [], search = '', reviewOperation;
 let draftEdit = { opinion: '', reasons: [], confirmed: false };
 
+const teamPage = new URL('.', import.meta.url).pathname.endsWith('/team/');
+const loginUrl = new URL(teamPage ? '../login' : 'login', import.meta.url);
+const allowed = permission => state?.workspace !== 'team' || state.account.permissions.includes(permission);
+const pagePermission = { workspace: 'run', evidence: 'run', audit: 'run', evaluation: 'evaluate' };
+window.addEventListener('pageshow', event => { if (teamPage && event.persisted) location.reload(); });
+
 const $ = id => document.getElementById(id);
 const optionList = (items, value) => items.map(([id, label]) =>
   `<option value="${esc(id)}" ${value === id ? 'selected' : ''}>${esc(label)}</option>`).join('');
@@ -30,6 +36,7 @@ const alert = (message, type = 'error') => message ? `<p class="notice ${type}" 
 
 async function api(path, payload, identity = input?.identity ?? 'operator') {
   const headers = { 'X-Demo-Identity': identity };
+  if (teamPage && state?.account) headers['X-Handover-Account'] = state.account.username;
   const options = { headers, cache: 'no-store', signal: AbortSignal.timeout(15000) };
   if (payload !== undefined) {
     options.method = 'POST';
@@ -39,6 +46,8 @@ async function api(path, payload, identity = input?.identity ?? 'operator') {
   const response = await fetch(new URL(path, import.meta.url), options);
   const envelope = await response.json().catch(() => null);
   if (!response.ok || envelope?.ok !== true) {
+    if (teamPage && envelope?.error?.code === 'LOGIN_REQUIRED') location.replace(loginUrl);
+    if (teamPage && envelope?.error?.code === 'ACCOUNT_CHANGED') location.reload();
     throw Object.assign(new Error(envelope?.error?.msg || (response.status === 401 ? '访问凭证已失效，请重新打开页面。' : '服务暂不可用，请稍后重试。')), { code: envelope?.error?.code });
   }
   return envelope.data;
@@ -71,9 +80,22 @@ function concern(item) {
   return issues.length ? { label: sample.title, detail: issues.join(' · '), glyph: 'flag' } : null;
 }
 
+function queueActions(item) {
+  if (!item.product) return '—';
+  const record = esc(item.id);
+  const history = item.latest
+    ? `<button class="text-action" type="button" data-action="open-queued-draft" data-record="${record}" data-draft="${esc(item.latest.draftId)}">查看复核</button>` : '';
+  if (!allowed('run') && item.latest) return history;
+  const label = allowed('run') ? (item.latest ? '重新核对' : '打开核对') : '查看记录';
+  return history + `<button class="text-action" type="button" data-action="open-record" data-record="${record}">${label} ${icon('arrow')}</button>`;
+}
+
 function queueView() {
   const busy = pending === 'queue';
-  const tools = `<div class="page-actions">${btn('刷新', 'queue-refresh', 'reset', 'button', busy)}${btn('进入核对', 'nav:workspace', 'arrow', 'button primary', busy)}</div>`;
+  const waiting = records.filter(item => item.latest?.reviewStatus === 'pending');
+  const action = allowed('run') ? btn('进入核对', 'nav:workspace', 'arrow', 'button primary', busy)
+    : btn(allowed('review') && waiting.length ? '处理待复核' : '查看追溯记录', 'open-team-draft', 'arrow', 'button primary', busy);
+  const tools = `<div class="page-actions">${btn('刷新', 'queue-refresh', 'reset', 'button', busy)}${action}</div>`;
   const title = `<div class="view-header"><div><h1>交接总览</h1><p>${esc(state.product.name)}</p></div>${tools}</div>`;
   if (busy || error) return title + (error ? alert(error) : '<div class="surface empty" role="status">正在读取交接包…</div>');
   const available = records.filter(item => item.product);
@@ -82,7 +104,6 @@ function queueView() {
     return { complete: sum.complete + complete, total: sum.total + total };
   }, { complete: 0, total: 0 });
   const flagged = records.map(item => ({ item, issue: concern(item) })).filter(row => row.issue);
-  const waiting = records.filter(item => item.latest?.reviewStatus === 'pending');
   const shown = queueFilter === 'attention' ? flagged.map(row => row.item) : queueFilter === 'pending' ? waiting : records;
   const filters = [['all', '全部', records.length], ['attention', '需关注', flagged.length], ['pending', '待复核', waiting.length]];
   return title + `<div class="overview-grid">
@@ -110,7 +131,7 @@ function queueView() {
         <td>${esc(sample?.batch || '—')}<small>${esc(sample?.process || '')}</small></td>
         <td><span class="mobile-label">培训 / 指引</span><span class="${different ? 'version-gap' : ''}">${esc(item.product?.defaults.trainingVersion || '—')} / ${esc(sample?.instructionVersion || '—')}</span>${different ? '<small>版本不同</small>' : ''}</td>
         <td>${item.latest ? badge(item.latest.status) + `<small>${item.latest.revision ? '已复核 · ' + item.latest.revision + ' 条意见' : '待人工复核'}</small>` : `<span class="plain-state">${item.unavailable ? '来源不可用' : item.historyUnavailable ? '历史不可用' : '尚未核对'}</span>`}</td>
-        <td><div class="row-actions">${item.product ? `${item.latest ? `<button class="text-action" type="button" data-action="open-queued-draft" data-record="${esc(item.id)}" data-draft="${esc(item.latest.draftId)}">查看复核</button>` : ''}<button class="text-action" type="button" data-action="open-record" data-record="${esc(item.id)}">${item.latest ? '重新核对' : '打开核对'} ${icon('arrow')}</button>` : '—'}</div></td></tr>`;
+        <td><div class="row-actions">${queueActions(item)}</div></td></tr>`;
     }).join('')}</tbody></table></div>` : '<div class="empty"><h3>暂无符合条件的交接包</h3><button class="button" type="button" data-action="queue-filter" data-filter="all">查看全部</button></div>'}</div></section>`;
 }
 
@@ -136,7 +157,7 @@ function formView() {
     <details id="advanced" class="advanced" ${advanced ? 'open' : ''}>
       <summary>核对设置</summary>
       <div class="advanced-body">
-        ${field('演示身份', `<select id="demo-identity">${optionList([['operator','样本经办人'],['unknown','未授权访客']], input.identity)}</select>`)}
+        ${teamPage ? '<input hidden type="hidden" id="demo-identity" value="operator">' : field('演示身份', `<select id="demo-identity">${optionList([['operator','样本经办人'],['unknown','未授权访客']], input.identity)}</select>`)}
         <div class="fields">
           ${field('交接包编号', inputField('demo-record', input.recordId, state.limits.field, true))}
           ${field('项目模块', inputField('demo-module', input.moduleId, state.limits.field, true))}
@@ -166,7 +187,7 @@ function resultView() {
       ${advice?.actions?.length ? `<details class="advanced"><summary>${advice.status === 'model' ? '本地模型建议' : '规则回退建议'}</summary><ol class="text-list">${advice.actions.map(item => `<li>${esc(item.text)}</li>`).join('')}</ol></details>` : ''}
       ${result.draftId ? `<p class="hint">${saved ? '已记录 ' + result.reviewRevision + ' 条人工意见。' : '草稿已保存，待人工复核。'}</p>` : ''}
       <div class="result-actions">
-        ${result.draftId ? btn(saved ? '查看复核记录' : '人工复核', 'review-current', 'arrow', 'button primary') : ''}
+        ${result.draftId ? btn(saved || !allowed('review') ? '查看复核记录' : '人工复核', 'review-current', 'arrow', 'button primary') : ''}
         ${btn('导出结果', 'export-result', 'download')}
         ${btn('执行记录', 'nav:audit', 'clock', 'button ghost')}
       </div>`;
@@ -221,7 +242,7 @@ function reviewView() {
     ${alert(notice, 'success')}${alert(error)}<p>${esc(draft.result.summary)}</p>
     ${draft.result.details.length ? `<ul class="finding-list">${draft.result.details.map(item => `<li>${icon('flag')}<span>${esc(item)}</span></li>`).join('')}</ul>` : ''}
     ${rawDetails('来源与核对快照', { sourceHash: draft.sourceHash, resultHash: draft.resultHash, result: draft.result, simulation: draft.simulation })}
-    <form id="review-form" class="review-form">
+    ${allowed('review') ? `<form id="review-form" class="review-form">
       <h3>人工复核</h3>
       ${field('复核意见', `<select id="review-opinion" required><option value="">请选择意见</option>${optionList(state.reviewOptions.opinions, draftEdit.opinion)}</select>`)}
       <fieldset><legend>复核原因（必选 1–${state.reviewOptions.maxReasons} 项）</legend><div class="choice-grid">
@@ -230,7 +251,7 @@ function reviewView() {
       <label class="choice confirm"><input type="checkbox" id="review-ack" required ${draftEdit.confirmed ? 'checked' : ''}> 我已核阅来源与结论。</label>
       <div class="result-actions"><button type="submit" class="button primary" ${pending ? 'disabled' : ''}>${icon('check')}${pending === 'save' ? '正在保存…' : '保存复核意见'}</button>
       ${btn('导出追溯记录', 'export-history', 'download', 'button', Boolean(pending))}</div>
-    </form>
+    </form>` : btn('导出追溯记录', 'export-history', 'download', 'button', Boolean(pending))}
     <div class="review-log"><h3>意见历史</h3>${draft.reviews.length ? timeline(draft.reviews.map(item => ({
       step: item.revision, title: labelOf(state.reviewOptions.opinions, item.opinion),
       detail: item.reasonCodes.map(code => labelOf(state.reviewOptions.reasons, code)).join('、'),
@@ -245,8 +266,14 @@ function reviewView() {
     <div id="review-list"></div></section><section class="review-detail">${detail}</section></div>`;
 }
 
+function sessionActions() {
+  if (teamPage) return `<a class="account-link role-identity" href="../login" title="切换演示账号" aria-label="切换演示账号，当前为${esc(state.account.label)}">${esc(state.account.label)} ${icon('handover')}</a>${btn('退出', 'logout', '', 'button ghost')}`;
+  if (new URL('.', import.meta.url).pathname.endsWith('/archive/')) return '';
+  return state.account ? '<a class="account-link" href="./team/">返回角色工作区</a>' : '<a class="account-link" href="./login">角色登录</a>';
+}
+
 function render() {
-  const nav = ['queue', 'workspace', 'review', 'evidence', 'audit', 'evaluation'].map(key =>
+  const nav = Object.keys(pageNames).filter(key => !pagePermission[key] || allowed(pagePermission[key])).map(key =>
     `<button type="button" class="nav-item" data-action="nav:${key}" ${page === key ? 'aria-current="page"' : ''} ${pending ? 'disabled' : ''}>${icon(pageIcons[key])}<span>${pageNames[key]}</span></button>`).join('');
   const content = page === 'workspace' ? `${dossier(product)}<div class="work-grid">${formView()}<div id="result-slot">${resultView()}</div></div>`
     : page === 'queue' ? queueView()
@@ -256,7 +283,8 @@ function render() {
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="workspace-nav">${pageNames[page]} ${icon('menu')}</button>
     <nav id="workspace-nav" class="workspace-nav" aria-label="工作区">${nav}</nav>
     <a class="docs-link" href="https://github.com/IntMainJhy/homework" target="_blank" rel="noopener" aria-label="项目文档">${icon('file')}<span>项目文档</span></a>
-    </div></header><main class="main-content" id="main-view">${content}<footer class="footnote"><span>合成培训数据 · ${state.workspace === 'guest' ? '本浏览器记录保留 7 天' : '只读核对'}</span><code>${esc(state.ruleVersion)}</code></footer></main>`;
+    <div class="session-actions">${sessionActions()}</div>
+    </div></header><main class="main-content" id="main-view">${content}<footer class="footnote"><span>合成培训数据 · ${state.workspace === 'guest' ? '本浏览器记录保留 7 天' : teamPage ? '角色共享台账' : '只读核对'}</span><code>${esc(state.ruleVersion)}</code></footer></main>`;
   if (page === 'review') drawRecent();
   if (pending) root.querySelectorAll('input,select,textarea').forEach(control => { control.disabled = true; });
 }
@@ -430,7 +458,13 @@ root.addEventListener('click', async event => {
     if (control.classList.contains('dossier-switch')) queueFilter = 'all';
     page = action.slice(4);
     error = notice = '';
-    if (page === 'review') await refreshReviews();
+    if (page === 'review') {
+      if (teamPage && !records.find(item => item.id === product.record)?.latest) {
+        const populated = records.find(item => item.latest);
+        if (populated) selectRecord(populated.id);
+      }
+      await refreshReviews();
+    }
     else if (page === 'queue') await loadQueue();
     else render();
     const heading = root.querySelector('main h1');
@@ -442,6 +476,23 @@ root.addEventListener('click', async event => {
     return;
   }
   switch (action) {
+    case 'logout':
+      control.disabled = true;
+      try {
+        await api('api/auth/logout', {});
+        location.replace(loginUrl);
+      } catch (cause) {
+        root.querySelector('main')?.insertAdjacentHTML('afterbegin', alert(cause.message));
+        control.disabled = false;
+      }
+      break;
+    case 'open-team-draft': {
+      const item = records.find(row => row.latest?.reviewStatus === 'pending') ?? records.find(row => row.latest);
+      if (item) selectRecord(item.id);
+      page = 'review';
+      await refreshReviews(item?.latest.draftId);
+      break;
+    }
     case 'reset':
       advanced = false;
       result = null;
@@ -459,6 +510,11 @@ root.addEventListener('click', async event => {
     case 'queue-refresh': await loadQueue(); break;
     case 'open-record':
       if (selectRecord(control.dataset.record)) {
+        if (!allowed('run')) {
+          page = 'review';
+          await refreshReviews(records.find(item => item.id === product.record)?.latest?.draftId);
+          break;
+        }
         page = 'workspace';
         render();
         $('case-title').focus({ preventScroll: true });
@@ -493,6 +549,7 @@ root.addEventListener('click', async event => {
 
 try {
   state = await api('api/state');
+  if (teamPage && allowed('review')) queueFilter = 'pending';
   product = state.product;
   input = structuredClone(product.defaults);
   await loadQueue();

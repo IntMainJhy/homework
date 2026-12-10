@@ -20,6 +20,7 @@
 
 - [服务器公开演示](https://intmainjhy.cn/handover/demo/)可直接核对并下载浏览器复核记录。
 - [服务器复核工作台](https://intmainjhy.cn/handover/workbench/)免登录。首页按交接包显示检查项登记数、需关注事项及最新草稿，可从台账直接核对，并在同一浏览器的七天会话内查看和导出复核记录。[部署与验证说明](作业3/deploy/README.md)
+- [角色登录](https://intmainjhy.cn/handover/workbench/login)可选择演示账号并自动填入密码。用现场经办生成草稿，切换质量复核记录意见，再用审计查看导出同一份追溯记录。三个角色共用合成台账，访客和历史归档各自独立。
 
 使用 Node.js 22 或 24，唯一必装运行依赖为锁定的 `yaml@2.9.1`。
 

@@ -50,7 +50,7 @@ function historyView(draft, reviews, chain) { // 最新意见是投影，不覆�
   return { draftId: draft.draftId, createdAt: draft.createdAt, resultHash: draft.resultHash, sourceHash: draft.sourceHash, simulation: draft.simulation, revision: reviews.length, reviewStatus: latest ? 'opinion-recorded' : 'pending', latestOpinion: latest?.opinion ?? null, result: draft.result, reviews, chain, writes: 0, externalSends: 0, approval: '未获人工批准', synthetic: true }; // 记录意见不改变规则结果与批准状态。
 } // 结束历史视图构建。
 /** 创建本地追加日志；入参为配置及可选根目录（测试用）；出参为保存和查询方法；创建时不读业务或日志文件。 */
-export function createReviewStore(config, baseDirectory = dirname(CONFIG_PATH)) { // 与源数据 data 目录分开。
+export function createReviewStore(config, baseDirectory = dirname(CONFIG_PATH), reviewer = config.access.identity) { // 与源数据 data 目录分开。
   const path = resolve(baseDirectory, config.review.journalPath), directory = dirname(path), lockPath = path + '.lock'; // 路径仅来自已验证配置。
   let tail = Promise.resolve(), observedHead = null; // 同实例串行执行，并记录本次运行已经见过的日志头。
   /** 吸收队列错误；入参为已向调用方返回的异常；出参无；不吞掉原调用者收到的失败。 */
@@ -78,7 +78,7 @@ export function createReviewStore(config, baseDirectory = dirname(CONFIG_PATH)) 
         getDemoProduct(config, data.result.sources[0].snapshot); // 防止读取非合成来源作为正常历史。
         drafts.set(data.draftId, { ...data, createdAt: entry.createdAt }); reviews.set(data.draftId, []); ids.add(data.draftId); // 建立历史投影。
       } else if (entry.type === 'opinion-recorded') { // 只允许追加意见事件。
-        if (!exactKeys(data, ['reviewId', 'draftId', 'revision', 'previousReviewId', 'operationId', 'reviewer', 'opinion', 'reasonCodes', 'acknowledgement']) || !uuid.test(data.reviewId) || ids.has(data.reviewId) || !drafts.has(data.draftId) || data.reviewer !== config.access.identity) throw new Error('意见结构异常'); // 不接受孤立意见或伪造角色。
+        if (!exactKeys(data, ['reviewId', 'draftId', 'revision', 'previousReviewId', 'operationId', 'reviewer', 'opinion', 'reasonCodes', 'acknowledgement']) || !uuid.test(data.reviewId) || ids.has(data.reviewId) || !drafts.has(data.draftId) || data.reviewer !== reviewer) throw new Error('意见结构异常'); // 不接受孤立意见或伪造角色。
         const history = reviews.get(data.draftId); // 获取该草稿的既有意见。
         if (data.revision !== history.length + 1 || data.previousReviewId !== (history.at(-1)?.reviewId ?? null) || operations.has(data.operationId)) throw new Error('意见关联异常'); // 防止版本跳跃或重复操作落盘。
         validateReview(config, { identity: data.reviewer, draftId: data.draftId, expectedRevision: data.revision - 1, operationId: data.operationId, opinion: data.opinion, reasonCodes: data.reasonCodes, acknowledgement: data.acknowledgement }); // 意见内容仍须符合当前固定契约。
@@ -192,7 +192,7 @@ export function createReviewStore(config, baseDirectory = dirname(CONFIG_PATH)) 
       let current; // 当前来源只在授权且版本正确后读取。
       try { current = await readSnapshot(); getDemoProduct(config, current); } catch { throw reviewError('SOURCE_UNAVAILABLE', 503, '当前合成来源不可用，不能新增复核意见'); } // 不能以旧快照兜底确认。
       if (digest(current) !== draft.sourceHash || config.rules.version !== draft.result.ruleVersion) throw reviewError('DRAFT_STALE', 409, '来源或规则版本已变化，请重新运行核对生成新草稿'); // 旧草稿不能冒充当前状态。
-      const data = { reviewId: randomUUID(), draftId: command.draftId, revision: history.length + 1, previousReviewId: history.at(-1)?.reviewId ?? null, operationId: command.operationId, reviewer: config.access.identity, opinion: command.opinion, reasonCodes: command.reasonCodes, acknowledgement: true }; // 只保存演示身份和白名单意见。
+      const data = { reviewId: randomUUID(), draftId: command.draftId, revision: history.length + 1, previousReviewId: history.at(-1)?.reviewId ?? null, operationId: command.operationId, reviewer, opinion: command.opinion, reasonCodes: command.reasonCodes, acknowledgement: true }; // 只保存演示身份和白名单意见。
       const entry = await append(ledger, 'opinion-recorded', data); // 不更新原始草稿、培训或异常状态。
       return { review: { ...data, createdAt: entry.createdAt }, revision: data.revision, replayed: false, localAuditWrites: 1, writes: 0, externalSends: 0, approval: '未获人工批准' }; // 记录成功不是批准。
     } // 结束意见事务。

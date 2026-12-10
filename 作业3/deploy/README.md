@@ -4,11 +4,22 @@
 | --- | --- |
 | [公开演示](https://intmainjhy.cn/handover/demo/) | 浏览器执行合成规则、人工复核与 JSON 下载 |
 | [复核工作台](https://intmainjhy.cn/handover/workbench/) | 免登录核对、保存意见、查询本浏览器的历史与导出 |
+| [角色登录](https://intmainjhy.cn/handover/workbench/login) | 选取演示账号后进入团队台账，可切换角色或退出 |
 | [原共享工作台](https://intmainjhy.cn/handover/archive/) | 沿用原凭证查看共享复核记录 |
 
 Ubuntu 使用既有 Nginx 与 HTTPS 证书。Node.js 22 由 `handover.service` 启动，只监听 `127.0.0.1:4180`。主入口 `/handover/` 直接进入免登录工作台。Nginx 将访客与原共享工作台转发到各自的作用域，并覆盖客户端传入的作用域请求头。原凭证仅用于共享区。应用接受配置的 HTTPS 来源，保持回环 Host 校验。原共享复核日志位于 systemd 管理的 `/var/lib/handover/var/review-events.jsonl`，部署切换期间沿用同一数据目录。
 
 访客以 HTTPS HttpOnly Cookie 识别，七天从首次访问计。记录位于 `/var/lib/handover/guests/`，清除 Cookie 后浏览器将取得新的工作区。服务重启后有效会话可继续读取已保存的记录。
+
+### 角色演示
+
+| 角色 | 账号 | 演示密码 | 操作 |
+| --- | --- | --- | --- |
+| 现场经办 | `shift.demo` | `ShiftDemo26` | 核对资料，生成草稿 |
+| 质量复核 | `quality.demo` | `ReviewDemo26` | 核阅草稿，保存具名意见 |
+| 审计查看 | `audit.demo` | `AuditDemo26` | 查阅和导出追溯记录，运行规则评估 |
+
+台账对所有使用演示账号的访客共享，仅填写合成资料。首次访问时会生成一份版本冲突草稿，可直接试用复核或审计。服务器校验每次业务操作的角色权限。团队日志保存在 `/var/lib/handover/role-demo/`。角色会话有效期为八小时，切换账号、退出或服务重启后原会话失效，重新登录即可查看已保存的台账。
 
 多交接包版本沿用主包的原日志，其他交接包按编号写入独立的 `review-events-HND-DEMO-*.jsonl`。工作台与公开版共用规则和视觉组件。服务器运行确定性规则。可选推理可按[模型运行说明](../综合项目报告.md#复现本地模型)自行启用。
 
