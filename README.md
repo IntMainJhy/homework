@@ -19,7 +19,7 @@
 ## 运行和验证
 
 - [服务器公开演示](https://intmainjhy.cn/handover/demo/)可直接核对并下载浏览器复核记录。
-- [服务器复核工作台](https://intmainjhy.cn/handover/workbench/)免登录，当前浏览器可在七天会话内查看和导出自己的复核记录。[部署与验证说明](作业3/deploy/README.md)
+- [服务器复核工作台](https://intmainjhy.cn/handover/workbench/)免登录。首页按交接包显示检查项登记数、需关注事项及最新草稿，可从台账直接核对，并在同一浏览器的七天会话内查看和导出复核记录。[部署与验证说明](作业3/deploy/README.md)
 
 使用 Node.js 22 或 24，唯一必装运行依赖为锁定的 `yaml@2.9.1`。
 

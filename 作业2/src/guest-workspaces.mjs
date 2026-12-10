@@ -9,7 +9,7 @@ const directoryPattern = /^\d{10}-[0-9a-f]{64}$/;
 const expiresAt = name => Number(name.slice(0, 10));
 const directoryName = token => token.slice(0, 11) + createHash('sha256').update(token).digest('hex');
 
-export function createGuestWorkspaces(directory, openRecords) {
+export function createGuestWorkspaces(directory, openRecords, emptyRecords) {
   const root = join(directory, 'guests');
   const issuer = randomBytes(32);
   const sign = id => createHmac('sha256', issuer).update(id).digest('hex');
@@ -48,7 +48,7 @@ export function createGuestWorkspaces(directory, openRecords) {
     }
     const pathOnDisk = join(root, key);
     if (!entries.has(key)) {
-      if (path === '/api/state' || path === '/api/evaluate') return openRecords(pathOnDisk);
+      if (request.method === 'GET' || path === '/api/evaluate') return emptyRecords;
       if (entries.size >= 512) throw Object.assign(new Error('访客记录空间已满，请稍后重试。'), { status: 503, code: 'GUEST_LIMIT' });
       await mkdir(pathOnDisk, { mode: 0o700 });
       entries.set(key, null);

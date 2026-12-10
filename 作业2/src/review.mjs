@@ -8,6 +8,9 @@ export { opinions };
 export const reasons = [['evidence-reviewed', '已查看本草稿证据'], ['version-conflict', '版本存在冲突'], ['missing-record', '资料或检查项缺失'], ['open-exception', '仍有未结异常'], ['source-stale', '来源时效需核实'], ['scope-question', '适用范围需人工确认']]; // 预定义中文意见，避免保存个人信息。
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i; // 仅接受 UUID v4。
 const genesis = '0'.repeat(64); // 明确哈希链的起点，不含秘密。
+export function reviewList(drafts = [], eventCount = 0, headHash = genesis) {
+  return { drafts, chain: { verified: true, eventCount, headHash }, writes: 0, externalSends: 0 };
+}
 /** 计算结构哈希；入参为可序列化对象；出参为 SHA-256；序列化失败向调用者抛出。 */
 export function digest(value) { // 哈希只用于一致性检测，不能作为人员签名。
   return createHash('sha256').update(JSON.stringify(value)).digest('hex'); // 固定 UTF-8 JSON 编码。
@@ -166,7 +169,7 @@ export function createReviewStore(config, baseDirectory = dirname(CONFIG_PATH)) 
         const reviews = ledger.reviews.get(draft.draftId); // 当前草稿意见集合。
         drafts.push({ draftId: draft.draftId, createdAt: draft.createdAt, status: draft.result.status, revision: reviews.length, reviewStatus: reviews.length ? 'opinion-recorded' : 'pending', latestOpinion: reviews.at(-1)?.opinion ?? null, resultHash: draft.resultHash }); // 不把意见记录误显示为批准。
       } // 结束摘要生成。
-      return { drafts, chain: { verified: true, eventCount: ledger.count, headHash: ledger.head }, writes: 0, externalSends: 0 }; // 链完整不代表数字签名或真实身份。
+      return reviewList(drafts, ledger.count, ledger.head); // 链完整不代表数字签名或真实身份。
     } // 结束列表事务。
     /** 调度列表事务；入参无；出参为 Promise；失败传回请求方。 */
     function schedule() { return transaction(read); } // 与写入使用同一锁。

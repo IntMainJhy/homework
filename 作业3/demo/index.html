@@ -10,13 +10,11 @@
   <script type="module" src="./demo.js"></script>
 </head>
 <body>
-  <header class="topbar public-header"><span class="brand"><span class="brand-mark" data-icon="handover" aria-hidden="true"></span><span>交接核对<small>公开演示</small></span></span>
+  <header class="topbar public-header"><span class="brand"><span class="brand-mark" data-icon="handover" aria-hidden="true"></span><span>岗位交接<small>公开演示</small></span></span>
     <nav aria-label="相关入口"><a href="https://github.com/IntMainJhy/homework">项目文档</a><a class="button" href="https://intmainjhy.cn/handover/workbench/">进入工作台</a></nav>
   </header>
   <main class="main-content public-main">
-    <section class="docket"><div class="docket-copy"><h1>岗位交接核对</h1><p id="sample-title"></p></div>
-      <dl class="docket-meta"><div><dt>交接包编号</dt><dd id="sample-id">—</dd></div><div><dt>生产批次</dt><dd id="sample-batch">—</dd></div><div><dt>工序指引</dt><dd id="sample-instruction">—</dd></div></dl>
-    </section>
+    <div id="case-header"><h1>岗位交接核对</h1></div>
     <div class="work-grid">
       <section class="surface"><div class="section-head"><div class="section-icon" data-icon="sliders"></div><div><h2>交接资料</h2></div></div>
         <form id="run" class="form-body">
@@ -28,7 +26,7 @@
       <section id="result" class="surface public-result">
         <div class="section-head"><div class="section-icon" data-icon="checklist"></div><div><h2 id="result-heading" tabindex="-1">核对结果</h2></div><span class="badge idle" id="status" hidden><i></i><span></span></span></div>
         <div class="result-body">
-          <div id="initial" class="empty tray-state" aria-live="polite"><img class="tray-art" src="./handover-tray.webp" width="640" height="427" alt=""><h3>等待核对</h3><p hidden></p></div>
+          <div id="initial" aria-live="polite"></div>
           <div id="outcome" class="result-copy" aria-live="polite" hidden><h3 id="title"></h3><p id="summary"></p></div>
           <ul id="findings" class="finding-list" hidden></ul>
           <details id="evidence" class="advanced" hidden><summary>来源与执行步骤</summary><pre id="trace"></pre></details>

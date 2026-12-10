@@ -1,7 +1,8 @@
 import { icon } from './icons.js';
+import { dossier, referenceSheet, escapeText as esc } from './dossier.js';
 
 const root = document.querySelector('#demo-app');
-const pageNames = { queue: '交接队列', workspace: '核对工作台', review: '复核记录', evidence: '来源证据', audit: '执行记录', evaluation: '场景评估' };
+const pageNames = { queue: '交接总览', workspace: '核对工作台', review: '复核记录', evidence: '来源证据', audit: '执行记录', evaluation: '场景评估' };
 const pageIcons = { queue: 'layers', workspace: 'checklist', review: 'archive', evidence: 'file', audit: 'clock', evaluation: 'chart' };
 const statusNames = { review: '规则核对完成', 'needs-info': '待补资料', manual: '转人工核对', blocked: '请求被拒', degraded: '来源不可用' };
 const fieldIds = {
@@ -10,13 +11,11 @@ const fieldIds = {
   'handover-receiver': 'receiver', 'demo-request': 'request',
 };
 let state, product, input, result, resultScenario, evaluation, currentDraft;
-let page = 'workspace', pending = '', error = '', notice = '', advanced = false;
+let page = 'queue', queueFilter = 'all', pending = '', error = '', notice = '', advanced = false;
 let records = [], recent = [], search = '', reviewOperation;
 let draftEdit = { opinion: '', reasons: [], confirmed: false };
 
 const $ = id => document.getElementById(id);
-const esc = value => String(value ?? '').replace(/[&<>"']/g, ch =>
-  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 const optionList = (items, value) => items.map(([id, label]) =>
   `<option value="${esc(id)}" ${value === id ? 'selected' : ''}>${esc(label)}</option>`).join('');
 const labelOf = (items, value) => items.find(([id]) => id === value)?.[1] ?? value;
@@ -52,35 +51,67 @@ function apiInput(path, fields) {
   });
 }
 
-function metadata() {
-  const { record, sample } = product;
-  return `<dl class="docket-meta">
-    <div><dt>交接包</dt><dd>${esc(record)}</dd></div>
-    <div><dt>生产批次</dt><dd>${esc(sample.batch)}</dd></div>
-    <div><dt>工序指引</dt><dd>${esc(sample.process)} <span>${esc(sample.instructionVersion)}</span></dd></div>
-  </dl>`;
+function coverage(product) {
+  const required = product.sample.requiredItems;
+  const complete = required.filter(code => product.defaults.completedItems.includes(code)).length;
+  return { complete, total: required.length };
+}
+
+function concern(item) {
+  if (!item.product) return { label: '来源不可用', detail: '暂时无法读取交接包', glyph: 'file' };
+  const { sample, defaults } = item.product;
+  const counts = coverage(item.product);
+  const issues = [];
+  if (defaults.trainingVersion !== sample.instructionVersion) issues.push(`培训 ${defaults.trainingVersion} / 指引 ${sample.instructionVersion}`);
+  if (counts.complete < counts.total) issues.push(`缺 ${counts.total - counts.complete} 项检查`);
+  if (!defaults.receiver) issues.push('缺接收人');
+  if (sample.openExceptions) issues.push(`${sample.openExceptions} 项未结异常`);
+  if (defaults.trainingState !== 'confirmed') issues.push('培训未确认');
+  if (item.historyUnavailable) issues.push('历史暂不可用');
+  return issues.length ? { label: sample.title, detail: issues.join(' · '), glyph: 'flag' } : null;
 }
 
 function queueView() {
-  const reviewed = records.filter(item => item.latest?.revision > 0).length;
-  const pendingReviews = records.filter(item => item.latest?.reviewStatus === 'pending').length;
-  return `<section class="docket queue-docket"><div class="docket-copy"><h1>交接队列</h1></div>
-    <dl class="docket-meta"><div><dt>交接包</dt><dd>${pending || error ? '—' : records.length}</dd></div><div><dt>待复核草稿</dt><dd>${pending || error ? '—' : pendingReviews}</dd></div><div><dt>已复核草稿</dt><dd>${pending || error ? '—' : reviewed}</dd></div></dl></section>
-    <section class="surface pad"><div class="surface-title"><h2>交接包列表</h2>${btn('刷新队列', 'queue-refresh', 'reset', 'button', Boolean(pending))}</div>
-    ${alert(error)}${pending ? '<p class="hint">正在读取交接队列…</p>' : `<div class="table-wrap"><table class="queue-table"><thead><tr><th>交接包</th><th>生产批次 / 工序</th><th>培训 / 指引</th><th>最新草稿</th><th>操作</th></tr></thead>
-    <tbody>${records.map(item => {
+  const busy = pending === 'queue';
+  const tools = `<div class="page-actions">${btn('刷新', 'queue-refresh', 'reset', 'button', busy)}${btn('进入核对', 'nav:workspace', 'arrow', 'button primary', busy)}</div>`;
+  const title = `<div class="view-header"><div><h1>交接总览</h1><p>${esc(state.product.name)}</p></div>${tools}</div>`;
+  if (busy || error) return title + (error ? alert(error) : '<div class="surface empty" role="status">正在读取交接包…</div>');
+  const available = records.filter(item => item.product);
+  const counts = available.reduce((sum, item) => {
+    const { complete, total } = coverage(item.product);
+    return { complete: sum.complete + complete, total: sum.total + total };
+  }, { complete: 0, total: 0 });
+  const flagged = records.map(item => ({ item, issue: concern(item) })).filter(row => row.issue);
+  const waiting = records.filter(item => item.latest?.reviewStatus === 'pending');
+  const shown = queueFilter === 'attention' ? flagged.map(row => row.item) : queueFilter === 'pending' ? waiting : records;
+  const filters = [['all', '全部', records.length], ['attention', '需关注', flagged.length], ['pending', '待复核', waiting.length]];
+  return title + `<div class="overview-grid">
+    <section class="surface overview-summary"><div class="surface-title"><h2>检查项登记</h2><span class="caption">原始交接包</span></div>
+      <div class="number-and-chart"><div class="big-count"><strong>${counts.complete}</strong><span> / ${counts.total}</span><p>已登记 / 应登记</p></div>
+      <div class="coverage-chart" aria-label="各工序检查项登记情况">${available.map(({ product: item }) => {
+        const { complete, total } = coverage(item);
+        return `<div class="coverage-row"><span>${esc(item.sample.title)}</span><meter class="${complete < total ? 'short' : ''}" min="0" max="${total || 1}" value="${complete}" aria-label="${esc(item.sample.title)}，已登记 ${complete} 项，共 ${total} 项"></meter><code>${complete}/${total}</code></div>`;
+      }).join('')}</div></div><div class="summary-foot">${icon('layers')} ${available.length} 份可读交接包 <span>·</span> ${waiting.length} 份草稿待复核</div></section>
+    <section class="surface attention-panel"><div class="surface-title"><h2>需关注 <span class="count-tag">${flagged.length}</span></h2>${icon('flag')}</div>
+      <div class="attention-list">${flagged.map(({ item, issue }) => {
+        const row = `<span class="alert-mark">${icon(issue.glyph)}</span><span><strong>${esc(issue.label)}</strong><small>${esc(issue.detail)}</small></span>`;
+        return item.product
+          ? `<button class="attention-row" type="button" data-action="open-record" data-record="${esc(item.id)}">${row}${icon('arrow')}</button>`
+          : `<div class="attention-row">${row}</div>`;
+      }).join('') || '<p class="hint">当前资料没有待处理缺口。</p>'}</div></section></div>
+    <section class="ledger" aria-label="交接台账"><div class="ledger-heading"><h2>交接台账 <span class="count-tag">${records.length}</span></h2>
+      <div class="filter-group" aria-label="筛选交接包">${filters.map(([key,label,count]) => `<button type="button" data-action="queue-filter" data-filter="${key}" aria-pressed="${queueFilter === key}">${label} <span>${count}</span></button>`).join('')}</div></div>
+    <div class="surface ledger-surface">${shown.length ? `<div class="table-wrap"><table class="queue-table"><thead><tr><th>交接包</th><th>批次 / 工序</th><th>培训 / 指引</th><th>最新草稿</th><th>操作</th></tr></thead><tbody>
+    ${shown.map(item => {
       const sample = item.product?.sample;
-      const fallback = item.unavailable ? '来源不可用' : item.historyUnavailable ? '历史不可用' : '尚未核对';
-      return `<tr><th scope="row"><strong>${esc(sample?.title ?? item.id)}</strong>${sample ? `<small>${esc(item.id)}</small>` : ''}</th>
+      const different = sample && item.product.defaults.trainingVersion !== sample.instructionVersion;
+      const issue = concern(item);
+      return `<tr><th scope="row"><div class="package-cell"><span class="package-mark">${icon('layers')}</span><span><strong>${esc(sample?.title ?? item.id)}</strong>${sample ? `<small>${esc(item.id)}</small>` : ''}${issue && sample && !different ? `<small class="case-warning">${esc(issue.detail)}</small>` : ''}</span></div></th>
         <td>${esc(sample?.batch || '—')}<small>${esc(sample?.process || '')}</small></td>
-        <td><span class="mobile-label" aria-hidden="true">培训 / 指引</span>
-          ${esc(item.product?.defaults.trainingVersion || '—')} / ${esc(sample?.instructionVersion || '—')}
-          ${sample && item.product.defaults.trainingVersion && item.product.defaults.trainingVersion !== sample.instructionVersion ? '<small class="version-gap">版本不同</small>' : ''}</td>
-        <td>${item.latest ? badge(item.latest.status) + `<small>${item.latest.revision ? '已复核 · ' + item.latest.revision + ' 条意见' : '待记录人工意见'}</small>` : esc(fallback)}</td>
-        <td><div class="row-actions">${item.product ? `
-          ${item.latest ? `<button class="button" type="button" data-action="open-queued-draft" data-record="${esc(item.id)}" data-draft="${esc(item.latest.draftId)}">查看复核 ${icon('arrow')}</button>` : ''}
-          <button class="button ${item.latest ? 'ghost' : ''}" type="button" data-action="open-record" data-record="${esc(item.id)}">${item.latest ? '重新核对' : '打开核对'} ${icon('arrow')}</button>` : '—'}</div></td></tr>`;
-    }).join('')}</tbody></table></div>`}</section>`;
+        <td><span class="mobile-label">培训 / 指引</span><span class="${different ? 'version-gap' : ''}">${esc(item.product?.defaults.trainingVersion || '—')} / ${esc(sample?.instructionVersion || '—')}</span>${different ? '<small>版本不同</small>' : ''}</td>
+        <td>${item.latest ? badge(item.latest.status) + `<small>${item.latest.revision ? '已复核 · ' + item.latest.revision + ' 条意见' : '待人工复核'}</small>` : `<span class="plain-state">${item.unavailable ? '来源不可用' : item.historyUnavailable ? '历史不可用' : '尚未核对'}</span>`}</td>
+        <td><div class="row-actions">${item.product ? `${item.latest ? `<button class="text-action" type="button" data-action="open-queued-draft" data-record="${esc(item.id)}" data-draft="${esc(item.latest.draftId)}">查看复核</button>` : ''}<button class="text-action" type="button" data-action="open-record" data-record="${esc(item.id)}">${item.latest ? '重新核对' : '打开核对'} ${icon('arrow')}</button>` : '—'}</div></td></tr>`;
+    }).join('')}</tbody></table></div>` : '<div class="empty"><h3>暂无符合条件的交接包</h3><button class="button" type="button" data-action="queue-filter" data-filter="all">查看全部</button></div>'}</div></section>`;
 }
 
 function field(label, control) {
@@ -123,7 +154,7 @@ function resultView() {
   if (!result) {
     content = error ? alert(error) : pending === 'run'
       ? `<div class="empty"><span class="spinner"></span><h3>正在核对…</h3></div>`
-      : `<div class="empty tray-state"><img class="tray-art" src="./handover-tray.webp" alt="" width="640" height="427"><h3>等待核对</h3></div>`;
+      : referenceSheet(product.sample, product.defaults.receiver);
   } else {
     const advice = result.advice;
     const source = result.sources[0];
@@ -140,9 +171,9 @@ function resultView() {
         ${btn('执行记录', 'nav:audit', 'clock', 'button ghost')}
       </div>`;
   }
-  return `<section class="surface result-surface" aria-busy="${pending === 'run'}" id="result-area"><div class="section-head">
+  return `<section class="surface result-surface" aria-busy="${pending === 'run'}" data-status="${esc(result?.status)}" id="result-area"><div class="section-head">
     <div class="section-icon">${icon('checklist')}</div><div><h2 id="result-heading" tabindex="-1">核对结果</h2></div>
-    ${result ? badge(result.status) : ''}</div><div class="result-body" aria-live="polite">${content}</div></section>`;
+    ${result ? badge(result.status) : !pending && !error ? '<span class="badge idle"><i></i>待核对</span>' : ''}</div><div class="result-body" aria-live="polite">${content}</div></section>`;
 }
 
 function empty(title, copy, glyph = 'archive') {
@@ -215,17 +246,17 @@ function reviewView() {
 }
 
 function render() {
-  const nav = Object.entries(pageNames).map(([key, title]) =>
-    `<button type="button" class="nav-item" data-action="nav:${key}" ${page === key ? 'aria-current="page"' : ''} ${pending ? 'disabled' : ''}>${icon(pageIcons[key])}<span>${title}</span></button>`).join('');
-  const content = page === 'workspace' ? `<section class="docket"><div class="docket-copy"><h1>岗位交接核对</h1><p>${esc(product.sample.title)}</p></div>${metadata()}</section>
-    <div class="work-grid">${formView()}<div id="result-slot">${resultView()}</div></div>`
+  const nav = ['queue', 'workspace', 'review', 'evidence', 'audit', 'evaluation'].map(key =>
+    `<button type="button" class="nav-item" data-action="nav:${key}" ${page === key ? 'aria-current="page"' : ''} ${pending ? 'disabled' : ''}>${icon(pageIcons[key])}<span>${pageNames[key]}</span></button>`).join('');
+  const content = page === 'workspace' ? `${dossier(product)}<div class="work-grid">${formView()}<div id="result-slot">${resultView()}</div></div>`
     : page === 'queue' ? queueView()
       : `<div class="page-title"><h1>${pageNames[page]}</h1></div>${{ review: reviewView, evidence: sourceView, audit: auditView, evaluation: evaluationView }[page]()}`;
-  root.innerHTML = `<div class="shell"><aside class="sidebar"><div class="brand"><span class="brand-mark">${icon('handover')}</span><span>交接核对</span>
-    <a class="mobile-docs" href="https://github.com/IntMainJhy/homework" aria-label="项目文档">${icon('file')}</a></div>
-    <nav aria-label="工作区">${nav}</nav></aside>
-    <div class="app-body"><header class="topbar"><span class="workspace-path">${icon('handover')} 生产岗位工作区</span><a href="https://github.com/IntMainJhy/homework" target="_blank" rel="noopener">${icon('file')} 项目文档</a></header>
-    <main class="main-content" id="main-view">${content}<footer class="footnote"><span>合成培训数据 · ${state.workspace === 'guest' ? '本浏览器记录保留 7 天' : '只读核对'}</span><code>${esc(state.ruleVersion)}</code></footer></main></div></div>`;
+  root.innerHTML = `<header class="site-header"><div class="site-bar">
+    <div class="brand"><span class="brand-mark">${icon('handover')}</span><span>岗位交接</span></div>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="workspace-nav">${pageNames[page]} ${icon('menu')}</button>
+    <nav id="workspace-nav" class="workspace-nav" aria-label="工作区">${nav}</nav>
+    <a class="docs-link" href="https://github.com/IntMainJhy/homework" target="_blank" rel="noopener" aria-label="项目文档">${icon('file')}<span>项目文档</span></a>
+    </div></header><main class="main-content" id="main-view">${content}<footer class="footnote"><span>合成培训数据 · ${state.workspace === 'guest' ? '本浏览器记录保留 7 天' : '只读核对'}</span><code>${esc(state.ruleVersion)}</code></footer></main>`;
   if (page === 'review') drawRecent();
   if (pending) root.querySelectorAll('input,select,textarea').forEach(control => { control.disabled = true; });
 }
@@ -369,17 +400,45 @@ root.addEventListener('change', event => {
   if (event.target.id === 'review-record' && !pending && selectRecord(event.target.value)) void refreshReviews();
 });
 
+function closeNavigation(returnFocus = false) {
+  const toggle = root.querySelector('.nav-toggle[aria-expanded="true"]');
+  if (!toggle) return;
+  toggle.setAttribute('aria-expanded', 'false');
+  if (returnFocus) toggle.focus();
+}
+document.addEventListener('click', event => {
+  if (!event.target.closest('.site-bar')) closeNavigation();
+});
+root.addEventListener('keydown', event => {
+  if (event.key === 'Escape') closeNavigation(true);
+});
+root.addEventListener('focusout', event => {
+  if (event.relatedTarget && !event.relatedTarget.closest('.site-bar')) closeNavigation();
+});
+
 root.addEventListener('click', async event => {
+  const toggle = event.target.closest('.nav-toggle');
+  if (toggle) {
+    toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+    return;
+  }
   const control = event.target.closest('[data-action]');
   if (!control || pending) return;
   const { action } = control.dataset;
   if (action.startsWith('nav:')) {
     readFields();
+    if (control.classList.contains('dossier-switch')) queueFilter = 'all';
     page = action.slice(4);
     error = notice = '';
     if (page === 'review') await refreshReviews();
     else if (page === 'queue') await loadQueue();
     else render();
+    const heading = root.querySelector('main h1');
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
     return;
   }
   switch (action) {
@@ -392,12 +451,18 @@ root.addEventListener('click', async event => {
       $('demo-scenario').focus();
       break;
     case 'refresh': await refreshReviews(currentDraft?.draftId); break;
+    case 'queue-filter':
+      queueFilter = control.dataset.filter;
+      render();
+      root.querySelector(`[data-filter="${queueFilter}"]`)?.focus({ preventScroll: true });
+      break;
     case 'queue-refresh': await loadQueue(); break;
     case 'open-record':
       if (selectRecord(control.dataset.record)) {
         page = 'workspace';
         render();
-        $('demo-scenario').focus();
+        $('case-title').focus({ preventScroll: true });
+        window.scrollTo(0, 0);
       }
       break;
     case 'open-queued-draft':
@@ -430,7 +495,7 @@ try {
   state = await api('api/state');
   product = state.product;
   input = structuredClone(product.defaults);
-  render();
+  await loadQueue();
 } catch (cause) {
   root.innerHTML = `<main class="startup">${empty('工作台无法加载', esc(cause.message), 'flag')}<a class="button" href="./">重新加载</a></main>`;
 }

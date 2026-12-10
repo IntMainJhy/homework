@@ -1,6 +1,6 @@
 import test, { before, after } from 'node:test'; // 原生 HTTP 集成测试。
 import assert from 'node:assert/strict'; // 严格断言。
-import { mkdtemp, rm } from 'node:fs/promises'; // 隔离审计日志，测试不写真实运行目录。
+import { mkdtemp, readdir, rm } from 'node:fs/promises'; // 隔离审计日志，测试不写真实运行目录。
 import { tmpdir } from 'node:os'; // 使用系统临时目录。
 import { join } from 'node:path'; // 组合测试路径。
 import { createReviewStore } from './review.mjs'; // 注入独立复核存储。
@@ -204,6 +204,11 @@ test('免登录工作台按浏览器隔离草稿，重启后可继续复核', as
   }
   const alice = await visit(), bob = await visit();
   assert.notEqual(alice, bob);
+  const overview = (await (await request('/guest/api/records', alice)).json()).data.records;
+  assert.equal(overview.length, 4);
+  assert.equal(overview.find(item => item.id === 'HND-DEMO-004').product.sample.openExceptions, 1);
+  assert.ok(overview.every(item => item.latest === null));
+  assert.equal((await readdir(join(stateDirectory, 'guests'))).length, 0);
   const run = await request('/guest/api/run', alice, post());
   const { draftId } = (await run.json()).data;
   assert.ok(draftId);

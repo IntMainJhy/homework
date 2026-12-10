@@ -4,12 +4,12 @@ import { dirname, resolve } from 'node:path'; // 解析直接运行入口。
 import { pathToFileURL } from 'node:url'; // 比较模块地址。
 import { CONFIG_PATH, loadConfig, createSnapshotReader, handoverConfigs, isObject } from './config.mjs'; // 配置与延迟读取。
 import { accessError, getDemoProduct, runProjectDemo, evaluateProjectDemo, demoScenarios } from './runtime.js'; // 服务端共用规则。
-import { createReviewStore, validateReview, opinions, reasons } from './review.mjs'; // 本地合成意见记录与追溯。
+import { createReviewStore, reviewList, validateReview, opinions, reasons } from './review.mjs'; // 本地合成意见记录与追溯。
 import { success, failure } from './response.mjs'; // 统一响应。
 import { createReviewAdvisor } from './model.mjs';
 import { createGuestWorkspaces } from './guest-workspaces.mjs';
 import { canReview } from './review-policy.mjs';
-const staticFiles = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['index.html', 'text/html']], ['/app.js', ['app.js', 'text/javascript']], ['/icons.js', ['icons.js', 'text/javascript']], ['/style.css', ['style.css', 'text/css']], ['/handover-tray.webp', ['handover-tray.webp', 'image/webp']]]); // 不发布配置、数据或服务端源码。
+const staticFiles = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['index.html', 'text/html']], ['/app.js', ['app.js', 'text/javascript']], ['/assembly-station.webp', ['assembly-station.webp', 'image/webp']], ['/dossier.js', ['dossier.js', 'text/javascript']], ['/icons.js', ['icons.js', 'text/javascript']], ['/style.css', ['style.css', 'text/css']], ['/handover-tray.webp', ['handover-tray.webp', 'image/webp']]]); // 不发布配置、数据或服务端源码。
 
 function validatePublicOrigin(value) {
   if (!value) return null;
@@ -48,15 +48,16 @@ function sendJson(response, status, body) { // 成功和失败使用一致的头
 export function createDemoServer(config, readSnapshot = createSnapshotReader(config), reviewStore = createReviewStore(config), advise = createReviewAdvisor(), { publicOrigin, stateDirectory } = {}) {
   const proxyOrigin = validatePublicOrigin(publicOrigin);
   const scopes = handoverConfigs(config);
-  function openRecords(directory, primaryStore) {
+  function openRecords(directory, getStore) {
     return new Map(Array.from(scopes, ([id, scope]) => [id, {
       config: scope,
       readSnapshot: () => readSnapshot(id),
-      store: id === config.access.recordId && primaryStore ? primaryStore : createReviewStore(scope, directory),
+      store: getStore ? getStore(id, scope) : createReviewStore(scope, directory),
     }]));
   }
-  const sharedRecords = openRecords(stateDirectory, reviewStore);
-  const guestWorkspace = createGuestWorkspaces(stateDirectory ?? resolve(dirname(CONFIG_PATH), 'var'), openRecords);
+  const sharedRecords = openRecords(stateDirectory, (id, scope) => id === config.access.recordId ? reviewStore : createReviewStore(scope, stateDirectory));
+  const emptyGuestRecords = openRecords(undefined, () => ({ list: () => reviewList() }));
+  const guestWorkspace = createGuestWorkspaces(stateDirectory ?? resolve(dirname(CONFIG_PATH), 'var'), openRecords, emptyGuestRecords);
   const server = http.createServer(handleRequest); // 不引入中间件。
   server.requestTimeout = config.server.requestTimeoutMs; // 请求接收超时。
   server.headersTimeout = Math.min(config.server.requestTimeoutMs, 60000); // 请求头接收超时。

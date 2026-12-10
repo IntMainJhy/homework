@@ -76,7 +76,7 @@ export function getDemoProduct(config, snapshot) { // 调用方必须先检查�
   if (!validSnapshot(config, snapshot)) throw new Error('SOURCE_INVALID'); // 不在页面展示畸形资料。
   return { // 保留原工作台的业务概念。
     name: config.project.modules[0].title, product: '岗位作业交接核对助手', record: snapshot.id, // 展示固定教学对象。
-    sample: { title: snapshot.title ?? '基础工位交接', job: snapshot.job, process: snapshot.process, batch: snapshot.batch, instructionVersion: snapshot.instructionVersion, requiredItems: [...snapshot.requiredItems] },
+    sample: { title: snapshot.title ?? '基础工位交接', job: snapshot.job, process: snapshot.process, batch: snapshot.batch, instructionVersion: snapshot.instructionVersion, requiredItems: [...snapshot.requiredItems], openExceptions: snapshot.exceptions.filter(item => item.status === 'open').length },
     subtitle: '对齐培训版本、工序检查项与具名交接记录', // 不宣称使用大模型。
     boundary: '合成资料只读核对；不控制设备、不替代安全培训、不批准生产放行。', // 让人工责任始终可见。
     agents: ['范围与身份核对', '版本与完整性核对', '人工交接草稿'], // 三个确定性节点。

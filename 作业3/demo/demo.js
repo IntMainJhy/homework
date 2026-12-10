@@ -1,6 +1,7 @@
 import { demoScenarios, runProjectDemo } from './runtime.js';
 import { canReview, opinions } from './review-policy.mjs';
 import { icon } from './icons.js';
+import { dossier, referenceSheet, escapeText } from './dossier.js';
 
 const $ = id => document.getElementById(id);
 const form = $('run');
@@ -29,16 +30,14 @@ function clearReview() {
 function showSelection() {
   const snapshot = available.get(sample.value)?.snapshot;
   if (!snapshot) return;
-  $('sample-title').textContent = snapshot.title ?? '基础工位交接';
-  $('sample-id').textContent = snapshot.id;
-  $('sample-batch').textContent = snapshot.batch;
-  $('sample-instruction').textContent = snapshot.process + ' ' + snapshot.instructionVersion;
+  const sampleInfo = { ...snapshot, title: snapshot.title ?? '基础工位交接' };
+  $('case-header').innerHTML = dossier({ record: snapshot.id, sample: sampleInfo }, true);
   clearReview();
   panel.removeAttribute('data-status');
-  status.hidden = true;
-  $('initial').querySelector('h3').textContent = '等待核对';
-  $('initial').querySelector('p').hidden = true;
-  $('initial').querySelector('img').hidden = false;
+  status.hidden = false;
+  status.className = 'badge idle';
+  status.lastElementChild.textContent = '待核对';
+  $('initial').innerHTML = referenceSheet(sampleInfo, snapshot.receiver);
   $('initial').hidden = false;
   $('outcome').hidden = evidence.hidden = findings.hidden = true;
 }
@@ -46,11 +45,8 @@ function showSelection() {
 sample.addEventListener('change', showSelection);
 scenario.addEventListener('change', showSelection);
 function showError(title, message) {
-  const initial = $('initial');
-  initial.querySelector('img').hidden = true;
-  initial.querySelector('h3').textContent = title;
-  initial.querySelector('p').hidden = false;
-  initial.querySelector('p').textContent = message;
+  status.hidden = true;
+  $('initial').innerHTML = `<div class="notice" role="alert"><strong>${escapeText(title)}</strong> ${escapeText(message)}</div>`;
 }
 
 reviewForm.addEventListener('submit', event => {
