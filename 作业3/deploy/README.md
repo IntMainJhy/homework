@@ -12,7 +12,7 @@ Ubuntu 使用既有 Nginx 与 HTTPS 证书。Node.js 22 由 `handover.service` �
 ## 发布操作
 
 1. 在 `/srv/handover/releases/<版本>` 中按仓库路径展开 `作业2/src` 和 `作业3/demo`，建立 `app -> 作业2/src`。在 `app` 下运行 `npm ci --ignore-scripts --no-audit --no-fund`、`npm test`、`npm run verify` 和 `npm run verify:review`，再用 `node build-demo.mjs ../../public` 生成公开演示。
-2. 记录 `current` 的旧目标。将新发布目录通过临时同级软链接原子切到 `current`，重启 `handover.service`。systemd 停止过程中等待已有 HTTP 请求完成。
+2. 上传后将发布根目录设为 `0755`，确认服务用户可进入 `app` 并读取文件，Nginx 用户可读取 `public`。记录 `current` 的旧目标，通过同级临时软链接原子切换并重启 `handover.service`。
 3. 将 [Nginx 路由](nginx-handover.conf) 作为 HTTPS 虚拟主机内的专用 include。通过 `nginx -t` 后再 reload。
 4. 验证公开演示、未登录工作台的 401、登录后的核对和意见保存、服务重启后的草稿恢复。回滚时将 `current` 切回记录的旧版本并重启服务。复核日志的备份与归档单独管理。
 
