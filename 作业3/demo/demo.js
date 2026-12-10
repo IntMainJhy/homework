@@ -14,7 +14,6 @@ const reviewForm = $('review');
 const opinion = $('opinion');
 const acknowledgement = $('acknowledgement');
 const receipt = $('review-receipt');
-const buttons = [...document.querySelectorAll('[data-scenario]')];
 const labels = { review: '待人工复核', manual: '转人工核对', 'needs-info': '待补资料', blocked: '请求被拒', degraded: '来源不可用' };
 let draft, review, available = new Map(), running = false;
 
@@ -30,24 +29,29 @@ function clearReview() {
 function showSelection() {
   const snapshot = available.get(sample.value)?.snapshot;
   if (!snapshot) return;
+  $('sample-title').textContent = snapshot.title ?? '基础工位交接';
   $('sample-id').textContent = snapshot.id;
   $('sample-batch').textContent = snapshot.batch;
   $('sample-instruction').textContent = snapshot.process + ' ' + snapshot.instructionVersion;
-  buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.scenario === scenario.value)));
   clearReview();
   panel.removeAttribute('data-status');
-  status.className = 'badge idle';
-  status.lastElementChild.textContent = '尚未核对';
+  status.hidden = true;
+  $('initial').querySelector('h3').textContent = '等待核对';
+  $('initial').querySelector('p').hidden = true;
+  $('initial').querySelector('img').hidden = false;
   $('initial').hidden = false;
   $('outcome').hidden = evidence.hidden = findings.hidden = true;
 }
 
 sample.addEventListener('change', showSelection);
 scenario.addEventListener('change', showSelection);
-buttons.forEach(button => button.addEventListener('click', () => {
-  scenario.value = button.dataset.scenario;
-  showSelection();
-}));
+function showError(title, message) {
+  const initial = $('initial');
+  initial.querySelector('img').hidden = true;
+  initial.querySelector('h3').textContent = title;
+  initial.querySelector('p').hidden = false;
+  initial.querySelector('p').textContent = message;
+}
 
 reviewForm.addEventListener('submit', event => {
   event.preventDefault();
@@ -56,7 +60,7 @@ reviewForm.addEventListener('submit', event => {
   const [id, label] = selection;
   review = { draftId: draft.id, opinion: id, acknowledgement: true, recordedAt: new Date().toISOString() };
   reviewForm.hidden = true;
-  $('receipt').textContent = '已记录“' + label + '”。下载后可保留本次记录。';
+  $('receipt').textContent = '已记录：' + label;
   receipt.hidden = false;
   $('export').focus();
 });
@@ -86,6 +90,7 @@ form.addEventListener('submit', async event => {
       identity: config.access.identity, recordId: snapshot.id, scenario: selectedScenario,
     }, { config, readSnapshot: async () => snapshot });
     panel.dataset.status = result.status;
+    status.hidden = false;
     status.className = 'badge ' + result.status;
     status.lastElementChild.textContent = labels[result.status];
     $('title').textContent = result.title;
@@ -109,8 +114,7 @@ form.addEventListener('submit', async event => {
     }
   } catch {
     showSelection();
-    $('initial').querySelector('h3').textContent = '核对未完成';
-    $('initial').querySelector('p').textContent = '请刷新页面后重试。';
+    showError('核对未完成', '请重试。');
   } finally {
     running = false;
     $('result-heading').focus({ preventScroll: true });
@@ -124,11 +128,9 @@ try {
   const payload = await response.json();
   available = new Map((payload.samples ?? [payload]).map(item => [item.snapshot.id, item]));
   sample.append(...Array.from(available.values(), ({ snapshot }) => new Option((snapshot.title ?? '基础工位交接') + ' · ' + snapshot.id, snapshot.id)));
-  scenario.append(...demoScenarios.map(([id, label]) => new Option(id === 'normal' ? '按保存的样本核对' : label, id)));
+  scenario.append(...demoScenarios.map(([id, label]) => new Option(id === 'normal' ? '按当前资料核对' : label, id)));
   sample.disabled = scenario.disabled = form.querySelector('button[type="submit"]').disabled = false;
-  buttons.forEach(button => { button.disabled = false; });
   showSelection();
 } catch {
-  $('initial').querySelector('h3').textContent = '样本加载失败';
-  $('initial').querySelector('p').textContent = '请刷新页面重试，或登录工作台。';
+  showError('样本加载失败', '请刷新页面重试，或登录工作台。');
 }

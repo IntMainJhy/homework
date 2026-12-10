@@ -8,7 +8,7 @@ import { createReviewStore, validateReview, opinions, reasons } from './review.m
 import { success, failure } from './response.mjs'; // 统一响应。
 import { createReviewAdvisor } from './model.mjs';
 import { canReview } from './review-policy.mjs';
-const staticFiles = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['index.html', 'text/html']], ['/app.js', ['app.js', 'text/javascript']], ['/icons.js', ['icons.js', 'text/javascript']], ['/style.css', ['style.css', 'text/css']]]); // 不发布配置、数据或服务端源码。
+const staticFiles = new Map([['/', ['index.html', 'text/html']], ['/index.html', ['index.html', 'text/html']], ['/app.js', ['app.js', 'text/javascript']], ['/icons.js', ['icons.js', 'text/javascript']], ['/style.css', ['style.css', 'text/css']], ['/handover-tray.webp', ['handover-tray.webp', 'image/webp']]]); // 不发布配置、数据或服务端源码。
 
 function validatePublicOrigin(value) {
   if (!value) return null;
@@ -81,7 +81,7 @@ export function createDemoServer(config, readSnapshot = createSnapshotReader(con
         if (!['GET', 'HEAD'].includes(request.method)) throw requestError(405, 'METHOD_NOT_ALLOWED', '静态资源仅支持 GET 或 HEAD'); // 没有文件写接口。
         const [file, type] = staticFiles.get(url.pathname); // 取可信文件名。
         const content = await readFile(new URL(file, import.meta.url)); // 用户路径不传入文件系统。
-        response.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" }); // 页面只访问同源资源。
+        response.writeHead(200, { 'Content-Type': type.startsWith('text/') ? type + '; charset=utf-8' : type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" }); // 页面只访问同源资源。
         response.end(request.method === 'HEAD' ? undefined : content); // 静态资源保留原格式。
         return; // 结束静态响应。
       } // 结束静态分支。

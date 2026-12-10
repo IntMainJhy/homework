@@ -23,7 +23,7 @@ await mkdir(target, { recursive: true });
 for (const file of ['index.html', 'demo.js']) {
   await cp(new URL('../../作业3/demo/' + file, import.meta.url), resolve(target, file));
 }
-for (const file of ['runtime.js', 'objects.mjs', 'review-policy.mjs', 'style.css', 'icons.js']) {
+for (const file of ['runtime.js', 'objects.mjs', 'review-policy.mjs', 'style.css', 'icons.js', 'handover-tray.webp']) {
   await cp(new URL(file, import.meta.url), resolve(target, file));
 }
 await writeFile(resolve(target, 'sample.json'), JSON.stringify({ ...samples[0], samples }));
