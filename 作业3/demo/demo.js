@@ -1,22 +1,24 @@
 import { demoScenarios, runProjectDemo } from './runtime.js';
 import { canReview, opinions } from './review-policy.mjs';
+import { icon } from './icons.js';
 
-const form = document.querySelector('#run');
-const scenario = document.querySelector('#scenario');
-const panel = document.querySelector('#result');
-const status = document.querySelector('#status');
-const title = document.querySelector('#title');
-const summary = document.querySelector('#summary');
-const findings = document.querySelector('#findings');
-const evidence = document.querySelector('#evidence');
-const trace = document.querySelector('#trace');
-const reviewForm = document.querySelector('#review');
-const opinion = document.querySelector('#opinion');
-const acknowledgement = document.querySelector('#acknowledgement');
-const receipt = document.querySelector('#review-receipt');
-let draft = null;
-let review = null;
+const $ = id => document.getElementById(id);
+const form = $('run');
+const sample = $('sample');
+const scenario = $('scenario');
+const panel = $('result');
+const status = $('status');
+const findings = $('findings');
+const evidence = $('evidence');
+const reviewForm = $('review');
+const opinion = $('opinion');
+const acknowledgement = $('acknowledgement');
+const receipt = $('review-receipt');
+const buttons = [...document.querySelectorAll('[data-scenario]')];
+const labels = { review: '待人工复核', manual: '转人工核对', 'needs-info': '待补资料', blocked: '请求被拒', degraded: '来源不可用' };
+let draft, review, available = new Map(), running = false;
 
+document.querySelectorAll('[data-icon]').forEach(node => { node.innerHTML = icon(node.dataset.icon); });
 opinion.append(...opinions.map(([id, label]) => new Option(label, id)));
 
 function clearReview() {
@@ -25,14 +27,27 @@ function clearReview() {
   reviewForm.hidden = receipt.hidden = true;
 }
 
-scenario.addEventListener('change', () => {
+function showSelection() {
+  const snapshot = available.get(sample.value)?.snapshot;
+  if (!snapshot) return;
+  $('sample-id').textContent = snapshot.id;
+  $('sample-batch').textContent = snapshot.batch;
+  $('sample-instruction').textContent = snapshot.process + ' ' + snapshot.instructionVersion;
+  buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.scenario === scenario.value)));
   clearReview();
   panel.removeAttribute('data-status');
-  status.textContent = '等待核对';
-  title.textContent = '查看本次交接结果';
-  summary.textContent = '运行核对后可以查看所选场景的结果。';
-  evidence.hidden = findings.hidden = true;
-});
+  status.className = 'badge idle';
+  status.lastElementChild.textContent = '尚未核对';
+  $('initial').hidden = false;
+  $('outcome').hidden = evidence.hidden = findings.hidden = true;
+}
+
+sample.addEventListener('change', showSelection);
+scenario.addEventListener('change', showSelection);
+buttons.forEach(button => button.addEventListener('click', () => {
+  scenario.value = button.dataset.scenario;
+  showSelection();
+}));
 
 reviewForm.addEventListener('submit', event => {
   event.preventDefault();
@@ -41,11 +56,12 @@ reviewForm.addEventListener('submit', event => {
   const [id, label] = selection;
   review = { draftId: draft.id, opinion: id, acknowledgement: true, recordedAt: new Date().toISOString() };
   reviewForm.hidden = true;
-  document.querySelector('#receipt').textContent = '已记录“' + label + '”。下载后可保留本次记录。';
+  $('receipt').textContent = '已记录“' + label + '”。下载后可保留本次记录。';
   receipt.hidden = false;
+  $('export').focus();
 });
 
-document.querySelector('#export').addEventListener('click', () => {
+$('export').addEventListener('click', () => {
   if (!draft || review?.draftId !== draft.id) return;
   const payload = { mode: 'browser-demo', synthetic: true, draft, review };
   const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
@@ -56,25 +72,26 @@ document.querySelector('#export').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
-try {
-  const response = await fetch('./sample.json');
-  if (!response.ok) throw new Error('Sample unavailable');
-  const { config, snapshot } = await response.json();
-  const context = { config, readSnapshot: async () => snapshot };
-  const labels = { review: '待人工复核', manual: '转人工核对', 'needs-info': '需要补资料', blocked: '已拒绝', degraded: '来源不可用' };
-  scenario.append(...demoScenarios.map(([id, label]) => new Option(label, id)));
-  scenario.disabled = form.querySelector('button').disabled = false;
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    clearReview();
-    const selectedScenario = scenario.value;
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (running) return;
+  const selected = available.get(sample.value);
+  if (!selected) return;
+  clearReview();
+  running = true;
+  const selectedScenario = scenario.value;
+  const { config, snapshot } = selected;
+  try {
     const result = await runProjectDemo(config.project.projectId, {
-      identity: config.access.identity, scenario: selectedScenario,
-    }, context);
+      identity: config.access.identity, recordId: snapshot.id, scenario: selectedScenario,
+    }, { config, readSnapshot: async () => snapshot });
     panel.dataset.status = result.status;
-    status.textContent = labels[result.status];
-    title.textContent = result.title;
-    summary.textContent = result.summary;
+    status.className = 'badge ' + result.status;
+    status.lastElementChild.textContent = labels[result.status];
+    $('title').textContent = result.title;
+    $('summary').textContent = result.summary;
+    $('initial').hidden = true;
+    $('outcome').hidden = false;
     findings.replaceChildren(...result.details.map(detail => {
       const item = document.createElement('li');
       item.textContent = detail;
@@ -82,7 +99,7 @@ try {
     }));
     findings.hidden = result.details.length === 0;
     evidence.hidden = false;
-    trace.textContent = [
+    $('trace').textContent = [
       ...result.sources.map(source => '来源 ' + source.id + '，采集时间 ' + source.capturedAt),
       ...result.trace.map(step => step.step + '. ' + step.action),
     ].join('\n');
@@ -90,8 +107,28 @@ try {
       draft = { id: crypto.randomUUID(), scenario: selectedScenario, result };
       reviewForm.hidden = false;
     }
-  });
+  } catch {
+    showSelection();
+    $('initial').querySelector('h3').textContent = '核对未完成';
+    $('initial').querySelector('p').textContent = '请刷新页面后重试。';
+  } finally {
+    running = false;
+    $('result-heading').focus({ preventScroll: true });
+    if (matchMedia('(max-width: 820px)').matches) $('result-heading').scrollIntoView({ block: 'start' });
+  }
+});
+
+try {
+  const response = await fetch('./sample.json');
+  if (!response.ok) throw new Error('Sample unavailable');
+  const payload = await response.json();
+  available = new Map((payload.samples ?? [payload]).map(item => [item.snapshot.id, item]));
+  sample.append(...Array.from(available.values(), ({ snapshot }) => new Option((snapshot.title ?? '基础工位交接') + ' · ' + snapshot.id, snapshot.id)));
+  scenario.append(...demoScenarios.map(([id, label]) => new Option(id === 'normal' ? '按保存的样本核对' : label, id)));
+  sample.disabled = scenario.disabled = form.querySelector('button[type="submit"]').disabled = false;
+  buttons.forEach(button => { button.disabled = false; });
+  showSelection();
 } catch {
-  status.textContent = '样本加载失败';
-  summary.textContent = '请刷新页面重试，或从仓库启动本地完整版。';
+  $('initial').querySelector('h3').textContent = '样本加载失败';
+  $('initial').querySelector('p').textContent = '请刷新页面重试，或登录工作台。';
 }

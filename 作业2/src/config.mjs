@@ -5,6 +5,19 @@ import { parse } from 'yaml'; // 唯一新增依赖，仅解析配置。
 import { isObject } from './objects.mjs';
 export { isObject };
 export const CONFIG_PATH = fileURLToPath(new URL('./config.yaml', import.meta.url)); // 固定唯一配置入口。
+const fixturePath = /^data\/[A-Za-z0-9_-]+\.json$/;
+
+export function handoverConfigs(config) {
+  return new Map([
+    [config.access.recordId, config],
+    ...Object.entries(config.data.additionalFixtures ?? {}).map(([recordId, path]) => [recordId, {
+      ...config,
+      access: { ...config.access, recordId },
+      data: { fixturePath: path },
+      review: { ...config.review, journalPath: config.review.journalPath.replace(/\.jsonl$/, '-' + recordId + '.jsonl') },
+    }]),
+  ]);
+}
 /** 校验配置；入参为解析后的配置对象；出参为原对象；无效时抛出不含配置原文的异常。 */
 export function validateConfig(config) { // 启动前检查，不回退到隐藏默认配置。
   if (!isObject(config)) throw new Error('CONFIG_INVALID：配置必须是对象'); // 空配置停止启动。
@@ -21,7 +34,11 @@ export function validateConfig(config) { // 启动前检查，不回退到隐藏
   if (!Array.isArray(project.modules) || project.modules.length !== 1 || project.modules[0]?.id !== project.projectId) throw new Error('CONFIG_INVALID：模块范围无效'); // 模块不能绕过项目边界。
   if (!isObject(project.pipeline) || project.pipeline.projectId !== project.projectId || project.pipeline.attemptId !== project.attemptId) throw new Error('CONFIG_INVALID：追溯关系无效'); // 避免迁移后绑定错项目。
   if (typeof project.assignment !== 'string' || typeof project.modules[0].title !== 'string') throw new Error('CONFIG_INVALID：项目元数据无效'); // 保证页面元数据可用。
-  if (typeof data.fixturePath !== 'string' || !/^data\/[A-Za-z0-9_-]+\.json$/.test(data.fixturePath)) throw new Error('CONFIG_INVALID：数据路径无效'); // 禁止配置读取任意本地文件。
+  if (typeof data.fixturePath !== 'string' || !fixturePath.test(data.fixturePath)) throw new Error('CONFIG_INVALID：数据路径无效');
+  if (data.additionalFixtures !== undefined && (!isObject(data.additionalFixtures) ||
+    Object.entries(data.additionalFixtures).some(([id, path]) => !/^HND-DEMO-\d{3}$/.test(id) || id === access.recordId || typeof path !== 'string' || !fixturePath.test(path)))) {
+    throw new Error('CONFIG_INVALID：交接队列配置无效');
+  }
   if (typeof rules.version !== 'string' || !rules.version.trim()) throw new Error('CONFIG_INVALID：缺少规则版本'); // 结果必须能追溯规则。
   for (const key of ['maxAgeMinutes', 'maxRequestLength', 'maxFieldLength', 'maxItems', 'maxItemLength']) { // 校验规则阈值。
     if (!Number.isSafeInteger(rules[key]) || rules[key] < 1) throw new Error('CONFIG_INVALID：规则阈值无效'); // 错误阈值停止启动。
@@ -44,10 +61,13 @@ export async function loadConfig(path = CONFIG_PATH) { // 不依赖启动时所�
 /** 创建延迟数据读取器；入参为配置及配置路径；出参为异步读取函数；创建时不读取业务数据。 */
 export function createSnapshotReader(config, path = CONFIG_PATH) { // 由调用方在权限通过后使用。
   /** 读取合成快照；入参无；出参为新解析对象；读取失败或越界时抛出固定异常。 */
-  return async function readSnapshot() { // 每次读取新对象，避免多个请求共享可变记录。
+  return async function readSnapshot(recordId = config.access.recordId) {
     try { // 防止符号链接绕过 data 目录。
       const root = await realpath(resolve(dirname(path), 'data')); // 获取真实数据目录。
-      const target = await realpath(resolve(dirname(path), config.data.fixturePath)); // 获取实际文件路径。
+      const sourcePath = recordId === config.access.recordId ? config.data.fixturePath :
+        Object.hasOwn(config.data.additionalFixtures ?? {}, recordId) ? config.data.additionalFixtures[recordId] : null;
+      if (!sourcePath) throw new Error('交接包不存在');
+      const target = await realpath(resolve(dirname(path), sourcePath));
       if (!target.startsWith(root + sep)) throw new Error('越界'); // 拒绝目录之外的文件。
       return JSON.parse(await readFile(target, 'utf8')); // 此处才发生业务数据读取。
     } catch { // 文件缺失、非法 JSON 和路径越界统一处理。

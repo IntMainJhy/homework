@@ -50,7 +50,8 @@ function inputError(config, input) { // 所有用户字段均按数据处理。
 /** 校验来源结构；入参为配置与来源；出参为布尔值；非法来源返回 false，不猜补字段。 */
 function validSnapshot(config, data) { // 来源不可执行，也不能带入未知字段。
   if (!isObject(data) || data.synthetic !== true || data.id !== config.access.recordId) return false; // 拒绝真实或跨记录资料。
-  const allowed = new Set(['synthetic', 'id', 'job', 'process', 'batch', 'instructionVersion', 'instructionState', 'validFrom', 'validTo', 'trainingVersion', 'trainingState', 'requiredItems', 'completedItems', 'owner', 'receiver', 'exceptions', 'sourceVersion', 'capturedAt', 'reviewedAt']); // 合成文件字段契约。
+  const allowed = new Set(['synthetic', 'id', 'title', 'job', 'process', 'batch', 'instructionVersion', 'instructionState', 'validFrom', 'validTo', 'trainingVersion', 'trainingState', 'requiredItems', 'completedItems', 'owner', 'receiver', 'exceptions', 'sourceVersion', 'capturedAt', 'reviewedAt']);
+  if (data.title !== undefined && (typeof data.title !== 'string' || !data.title.trim() || data.title.length > 40)) return false;
   for (const key of Object.keys(data)) if (!allowed.has(key)) return false; // 未识别字段不进入快照和导出。
   for (const key of ['job', 'process', 'batch', 'instructionVersion', 'instructionState', 'validFrom', 'validTo', 'trainingVersion', 'trainingState', 'owner', 'receiver', 'sourceVersion', 'capturedAt', 'reviewedAt']) { // 验证所有必需文本。
     if (typeof data[key] !== 'string') return false; // 空值按业务规则处理，类型错误按来源故障处理。
@@ -75,6 +76,7 @@ export function getDemoProduct(config, snapshot) { // 调用方必须先检查�
   if (!validSnapshot(config, snapshot)) throw new Error('SOURCE_INVALID'); // 不在页面展示畸形资料。
   return { // 保留原工作台的业务概念。
     name: config.project.modules[0].title, product: '岗位作业交接核对助手', record: snapshot.id, // 展示固定教学对象。
+    sample: { title: snapshot.title ?? '基础工位交接', job: snapshot.job, process: snapshot.process, batch: snapshot.batch, instructionVersion: snapshot.instructionVersion, requiredItems: [...snapshot.requiredItems] },
     subtitle: '对齐培训版本、工序检查项与具名交接记录', // 不宣称使用大模型。
     boundary: '合成资料只读核对；不控制设备、不替代安全培训、不批准生产放行。', // 让人工责任始终可见。
     agents: ['范围与身份核对', '版本与完整性核对', '人工交接草稿'], // 三个确定性节点。

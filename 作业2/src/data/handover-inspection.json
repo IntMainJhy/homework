@@ -1,0 +1,30 @@
+{
+  "synthetic": true,
+  "id": "HND-DEMO-002",
+  "title": "来料检验复核",
+  "job": "JOB-02",
+  "process": "PROC-04",
+  "batch": "BATCH-DEMO-02",
+  "instructionVersion": "v3",
+  "instructionState": "confirmed",
+  "validFrom": "2026-11-01T00:00:00+08:00",
+  "validTo": "2026-12-01T00:00:00+08:00",
+  "trainingVersion": "v2",
+  "trainingState": "confirmed",
+  "requiredItems": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "completedItems": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "owner": "现场专员（演示）",
+  "receiver": "质量复核员（演示）",
+  "exceptions": [],
+  "sourceVersion": "snapshot-v3",
+  "capturedAt": "2026-11-05T09:00:00+08:00",
+  "reviewedAt": "2026-11-05T09:05:00+08:00"
+}

@@ -31,6 +31,10 @@ access: # 仅为演示白名单，不是真实登录。
   recordId: HND-DEMO-001 # 唯一允许的合成交接包。
 data: # 数据位置与运行配置分离。
   fixturePath: data/handover.json # 相对于本文件，只允许 data 目录内的 JSON。
+  additionalFixtures:
+    HND-DEMO-002: data/handover-inspection.json
+    HND-DEMO-003: data/handover-assembly.json
+    HND-DEMO-004: data/handover-packaging.json
 rules: # 确定性规则及输入上限。
   version: handover-rules-v3 # 业务规则不因记录复核意见而改变。
   maxAgeMinutes: 60 # 教学时效假设，不代表真实业务要求。

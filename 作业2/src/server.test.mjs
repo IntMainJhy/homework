@@ -6,17 +6,18 @@ import { join } from 'node:path'; // 组合测试路径。
 import { createReviewStore } from './review.mjs'; // 注入独立复核存储。
 import { once } from 'node:events'; // 等待真实监听事件。
 import { get } from 'node:http';
+import { randomUUID } from 'node:crypto';
 import { loadConfig, createSnapshotReader } from './config.mjs'; // 唯一配置。
 import { createDemoServer } from './server.mjs'; // 实际服务入口。
 const config = await loadConfig(); // 不使用测试专用运行配置文件。
 const readSource = createSnapshotReader(config); // 真实延迟读取器。
 let reads = 0, server, base, directory; // 统计业务读取与服务生命周期。
 /** 统计来源读取；入参无；出参为合成来源；故障向测试抛出。 */
-async function countingReader() { reads += 1; return readSource(); } // 能检测先读取再隐藏来源的错误。
+async function countingReader(recordId) { reads += 1; return readSource(recordId); }
 /** 启动集成服务；入参无；出参为异步完成；监听失败让测试失败。 */
 before(async function startIntegrationServer() { // 随机回环端口避免占用用户配置端口。
   directory = await mkdtemp(join(tmpdir(), 'handover-http-')); // 每次测试使用独立日志。
-  server = createDemoServer(config, countingReader, createReviewStore(config, directory)); // 创建时必须零业务读取。
+  server = createDemoServer(config, countingReader, createReviewStore(config, directory), undefined, { stateDirectory: directory });
   assert.equal(reads, 0); // 检查启动无预读。
   const listening = once(server, 'listening'); server.listen(0, config.server.host); await listening; // 端口 0 仅用于隔离测试。
   base = 'http://' + config.server.host + ':' + server.address().port; // 使用真实分配的本机端口。
@@ -41,6 +42,38 @@ function post(patch = {}) { // 公用固定合成范围。
 function expectFailure(response, status, code) { // 错误不应带出业务来源。
   assert.equal(response.status, status); assert.equal(response.body.ok, false); assert.equal(response.body.data, null); assert.equal(response.body.error.code, code); assert.equal(typeof response.body.error.msg, 'string'); // 验证统一契约。
 } // 结束错误断言。
+
+test('HTTP：交接队列读取真实来源，草稿和意见按交接包隔离', async () => {
+  const beforeReads = reads;
+  expectFailure(await call('/api/records', { headers: { 'X-Demo-Identity': 'unknown' } }), 403, 'FORBIDDEN');
+  assert.equal(reads, beforeReads);
+  const queue = await call('/api/records');
+  assert.ok(queue.body.ok);
+  assert.equal(queue.body.data.records.length, 4);
+  assert.deepEqual(queue.body.data.records.map(item => item.id), ['HND-DEMO-001', 'HND-DEMO-002', 'HND-DEMO-003', 'HND-DEMO-004']);
+  const recordId = 'HND-DEMO-002';
+  const run = await call('/api/run', post({ recordId }));
+  assert.equal(run.body.data.recordId, recordId);
+  assert.equal(run.body.data.sources[0].snapshot.id, recordId);
+  assert.equal(run.body.data.findingCode, 'version-conflict');
+  const draftId = run.body.data.draftId;
+  assert.ok(draftId);
+  const reply = await call('/api/reviews/history', post({ recordId, draftId }));
+  assert.equal(reply.body.data.result.recordId, recordId);
+  expectFailure(await call('/api/reviews/history', post({ draftId })), 404, 'DRAFT_NOT_FOUND');
+  const opinion = {
+    draftId, expectedRevision: 0, operationId: randomUUID(), opinion: 'escalated',
+    reasonCodes: ['version-conflict'], acknowledgement: true,
+  };
+  expectFailure(await call('/api/reviews', post(opinion)), 404, 'DRAFT_NOT_FOUND');
+  const saved = await call('/api/reviews', post({ recordId, ...opinion }));
+  assert.equal(saved.body.data.revision, 1);
+  const list = await call('/api/reviews?recordId=' + recordId);
+  assert.equal(list.body.data.drafts[0].draftId, draftId);
+  assert.equal(list.body.data.drafts[0].revision, 1);
+  const latest = (await call('/api/records')).body.data.records[1].latest;
+  assert.equal(latest.draftId, draftId);
+});
 
 test('HTTP：代理模式要求配置的 HTTPS 来源及回环上游 Host', async t => {
   const publicOrigin = 'https://handover.example';

@@ -15,7 +15,7 @@ assert.notEqual(target, assignment, '请使用独立证据子目录'); // 不把
 await mkdir(target, { recursive: true }); // 仅创建用户指定的证据目录。
 const config = await loadConfig(); // 配置错误直接失败。
 const context = { config, readSnapshot: createSnapshotReader(config) }; // 延迟加载合成数据。
-const files = ['config.yaml', 'config.mjs', 'objects.mjs', 'review-policy.mjs', 'response.mjs', 'data/handover.json', 'runtime.js', 'app.js', 'style.css', 'server.mjs', 'demo.test.mjs', 'server.test.mjs', 'smoke.mjs', 'package.json', 'package-lock.json', 'index.html', 'verify.mjs', 'review.mjs', 'review.test.mjs', 'review-smoke.mjs', 'model.mjs', 'model.test.mjs', 'model-smoke.mjs', 'build-demo.mjs'];
+const files = ['config.yaml', 'config.mjs', 'objects.mjs', 'review-policy.mjs', 'response.mjs', config.data.fixturePath, ...Object.values(config.data.additionalFixtures ?? {}), 'runtime.js', 'app.js', 'icons.js', 'style.css', 'server.mjs', 'demo.test.mjs', 'server.test.mjs', 'smoke.mjs', 'package.json', 'package-lock.json', 'index.html', 'verify.mjs', 'review.mjs', 'review.test.mjs', 'review-smoke.mjs', 'model.mjs', 'model.test.mjs', 'model-smoke.mjs', 'build-demo.mjs'];
 const sourceHashes = {}; // 动态计算哈希，不复制历史值。
 for (const file of files) sourceHashes[file] = createHash('sha256').update(await readFile(join(here, file))).digest('hex'); // 保存每份有效文件的指纹。
 const tests = files.filter(file => file.endsWith('.test.mjs')).map(file => join(here, file));

@@ -1,0 +1,27 @@
+{
+  "synthetic": true,
+  "id": "HND-DEMO-003",
+  "title": "装配工序交接",
+  "job": "JOB-03",
+  "process": "PROC-06",
+  "batch": "BATCH-DEMO-03",
+  "instructionVersion": "v2",
+  "instructionState": "confirmed",
+  "validFrom": "2026-11-01T00:00:00+08:00",
+  "validTo": "2026-12-01T00:00:00+08:00",
+  "trainingVersion": "v2",
+  "trainingState": "confirmed",
+  "requiredItems": [
+    "C11",
+    "C12"
+  ],
+  "completedItems": [
+    "C11"
+  ],
+  "owner": "现场专员（演示）",
+  "receiver": "",
+  "exceptions": [],
+  "sourceVersion": "snapshot-v2",
+  "capturedAt": "2026-11-05T09:00:00+08:00",
+  "reviewedAt": "2026-11-05T09:05:00+08:00"
+}

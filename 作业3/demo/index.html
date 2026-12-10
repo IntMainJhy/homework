@@ -5,42 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>岗位作业交接核对演示</title>
-  <link rel="stylesheet" href="./demo.css">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
   <script type="module" src="./demo.js"></script>
 </head>
 <body>
-  <header><span>开源创新思维 · 综合项目</span><a href="https://github.com/IntMainJhy/homework">报告与源码</a></header>
-  <main>
-    <h1>岗位作业交接核对</h1>
-    <p class="intro">用合成交接包检查培训版本、交接字段和未结异常。</p>
-    <div class="sheet">
-      <form id="run">
-        <p class="record">交接包 HND-DEMO-001</p>
-        <label for="scenario">选择交接场景</label>
-        <select id="scenario" required disabled></select>
-        <button type="submit" disabled>运行核对</button>
-        <p class="note">可在浏览器核对、填写复核意见并导出。持久化工作台与模型运行说明见项目报告。</p>
-      </form>
-      <section id="result" aria-live="polite">
-        <p id="status" class="record">等待核对</p>
-        <h2 id="title">查看本次交接结果</h2>
-        <p id="summary">选择一个场景并运行。</p>
-        <ul id="findings" hidden></ul>
-        <details id="evidence" hidden><summary>展开来源和处理步骤</summary><pre id="trace"></pre></details>
-        <form id="review" class="review" hidden>
-          <h3>人工复核</h3>
-          <label for="opinion">本次意见</label>
-          <select id="opinion" required><option value="">请选择意见</option></select>
-          <label class="confirm"><input id="acknowledgement" type="checkbox" required> 我已查看来源和核对结果</label>
-          <button type="submit">记录本次意见</button>
+  <header class="topbar public-header"><span class="brand"><span class="brand-mark" data-icon="handover" aria-hidden="true"></span><span>交接核对<small>公开演示</small></span></span>
+    <nav aria-label="相关入口"><a href="https://github.com/IntMainJhy/homework">项目文档</a><a class="button" href="https://intmainjhy.cn/handover/workbench/">登录工作台</a></nav>
+  </header>
+  <main class="main-content public-main">
+    <section class="docket"><div class="docket-copy"><h1>岗位交接核对</h1><p>从交接包开始，核对培训版本、检查项和未结异常。</p></div>
+      <dl class="docket-meta"><div><dt>当前交接包</dt><dd id="sample-id">—</dd></div><div><dt>生产批次</dt><dd id="sample-batch">—</dd></div><div><dt>工序指引</dt><dd id="sample-instruction">—</dd></div></dl>
+    </section>
+    <div class="work-grid">
+      <section class="surface"><div class="section-head"><div class="section-icon" data-icon="sliders"></div><div><h2>交接资料</h2><p>用合成资料练习完整的核对流程。</p></div></div>
+        <form id="run" class="form-body">
+          <label class="field"><span>交接包</span><select id="sample" required disabled></select></label>
+          <label class="field"><span>核对场景</span><select id="scenario" required disabled></select></label>
+          <div class="presets" aria-label="常用核对场景">
+            <button class="button preset" type="button" data-scenario="normal" disabled>读取样本</button>
+            <button class="button preset" type="button" data-scenario="conflict" disabled>版本冲突</button>
+            <button class="button preset" type="button" data-scenario="missing-item" disabled>检查项漏记</button>
+          </div>
+          <div class="form-actions"><button class="button primary" type="submit" disabled><span data-icon="play" aria-hidden="true"></span>运行核对</button></div>
+          <p class="hint">浏览器内保存本次意见，可下载 JSON。登录工作台可保留复核历史。</p>
         </form>
-        <div id="review-receipt" class="review" hidden>
-          <p id="receipt" role="status"></p>
-          <button id="export" type="button">下载复核记录</button>
+      </section>
+      <section id="result" class="surface public-result">
+        <div class="section-head"><div class="section-icon" data-icon="checklist"></div><div><h2 id="result-heading" tabindex="-1">核对结果</h2><p>查看规则判断与复核入口</p></div><span class="badge idle" id="status"><i></i><span>尚未核对</span></span></div>
+        <div class="result-body">
+          <div id="initial" class="empty" aria-live="polite"><span class="empty-icon" data-icon="checklist"></span><h3>等待运行核对</h3><p>结果、来源和下一步操作会显示在这里。</p></div>
+          <div id="outcome" class="result-copy" aria-live="polite" hidden><h3 id="title"></h3><p id="summary"></p></div>
+          <ul id="findings" class="finding-list" hidden></ul>
+          <details id="evidence" class="advanced" hidden><summary>展开来源和处理步骤</summary><pre id="trace"></pre></details>
+          <form id="review" class="review-form" hidden>
+            <h3>人工复核</h3>
+            <label class="field"><span>本次意见</span><select id="opinion" required><option value="">请选择意见</option></select></label>
+            <label class="choice confirm"><input id="acknowledgement" type="checkbox" required> 我已查看来源和核对结果</label>
+            <div class="result-actions"><button class="button primary" type="submit"><span data-icon="check" aria-hidden="true"></span>记录本次意见</button></div>
+          </form>
+          <div id="review-receipt" hidden><p id="receipt" class="notice success" role="status"></p><button class="button" id="export" type="button"><span data-icon="download" aria-hidden="true"></span>下载复核记录</button></div>
         </div>
       </section>
     </div>
-    <footer>余江昊 · 课程合成样本 · 生产决策由授权人员负责</footer>
+    <footer class="footnote">余江昊 · 合成培训数据 · 只读核对</footer>
   </main>
 </body>
 </html>
