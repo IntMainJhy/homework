@@ -11,7 +11,11 @@ Ubuntu 使用既有 Nginx 与 HTTPS 证书。Node.js 22 由 `handover.service` �
 
 ## 发布操作
 
-1. 在 `/srv/handover/releases/<版本>` 中展开 `app`（作业二源码）和 `demo`（作业三演示）。在 `app` 下运行 `npm ci --ignore-scripts --no-audit --no-fund`、`npm test` 和两条 HTTP 冒烟命令。由 `build-demo.mjs` 生成 `public`，并把演示源目录放在构建脚本要求的仓库相对路径中。
+1. 在 `/srv/handover/releases/<版本>` 中按仓库路径展开 `作业2/src` 和 `作业3/demo`，建立 `app -> 作业2/src`。在 `app` 下运行 `npm ci --ignore-scripts --no-audit --no-fund`、`npm test`、`npm run verify` 和 `npm run verify:review`，再用 `node build-demo.mjs ../../public` 生成公开演示。
 2. 记录 `current` 的旧目标。将新发布目录通过临时同级软链接原子切到 `current`，重启 `handover.service`。systemd 停止过程中等待已有 HTTP 请求完成。
 3. 将 [Nginx 路由](nginx-handover.conf) 作为 HTTPS 虚拟主机内的专用 include。通过 `nginx -t` 后再 reload。
 4. 验证公开演示、未登录工作台的 401、登录后的核对和意见保存、服务重启后的草稿恢复。回滚时将 `current` 切回记录的旧版本并重启服务。复核日志的备份与归档单独管理。
+
+## 2026 年 12 月 10 日验收
+
+服务器部署版本为 `22b5698`。服务已启用开机启动，62 项自动测试、19 项 HTTP 冒烟检查和 12 项复核检查通过。公网实测培训版本冲突、人工确认、意见保存及重复提交去重。重启工作台后，通过 HTTPS 重新获取同一草稿的一条意见并验证日志链。无凭证访问工作台 API 返回 401。
