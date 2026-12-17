@@ -1,0 +1,85 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:988a5f23-4c16-4371-a0c5-cc50376f3f51",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-17T05:30:51.067Z",
+    "lifecycles": [
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "tools": [
+      {
+        "vendor": "npm",
+        "name": "cli",
+        "version": "11.16.0"
+      }
+    ],
+    "component": {
+      "bom-ref": "fde-fsg-production-handover-agent-demo@1.2.0",
+      "type": "application",
+      "name": "fde-fsg-production-handover-agent-demo",
+      "version": "1.2.0",
+      "scope": "required",
+      "purl": "pkg:npm/fde-fsg-production-handover-agent-demo@1.2.0",
+      "properties": [
+        {
+          "name": "cdx:npm:package:private",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/IntMainJhy/homework/tree/d541061d90f52a0844e8c59717cd73b240e72e5d"
+        }
+      ],
+      "description": "岗位作业交接核对助手"
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "yaml@2.9.1",
+      "type": "library",
+      "name": "yaml",
+      "version": "2.9.1",
+      "scope": "required",
+      "purl": "pkg:npm/yaml@2.9.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/yaml/-/yaml-2.9.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "dcdc4df3eefc39dcdb4fb0bf5a31acc9f3c0b4968ddc5343b16c6fed8ee6703b13fe83a6816f01a72410145067bd91378fd63649dcf550b14b7b32fb11bdb217"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "fde-fsg-production-handover-agent-demo@1.2.0",
+      "dependsOn": [
+        "yaml@2.9.1"
+      ]
+    },
+    {
+      "ref": "yaml@2.9.1",
+      "dependsOn": []
+    }
+  ]
+}

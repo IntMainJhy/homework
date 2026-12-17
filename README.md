@@ -38,4 +38,4 @@ node 作业2/src/verify.mjs 作业2/work-evidence/review-dec03
 
 [GitHub Pages 公开演示](https://intmainjhy.github.io/homework/)也可核对合成样本及下载浏览器复核记录。服务器由 Nginx 转发到回环工作台，工作台内的课堂演示身份可切换以验证操作范围。可选模型仍可按本机指南启动。真实企业数据、正式业务鉴权、外部通知、审批和设备动作均在交付范围外。
 
-[第三方来源与许可说明](THIRD_PARTY_NOTICES.md)
+[软件物料清单（SBOM）](SBOM.md) · [第三方来源与许可说明](THIRD_PARTY_NOTICES.md) · [安全评估报告](SECURITY-REVIEW.md)
