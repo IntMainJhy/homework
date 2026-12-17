@@ -1,0 +1,26 @@
+{
+  "results": [
+    {
+      "source": {
+        "path": "作业2/src/package-lock.json",
+        "type": "lockfile"
+      },
+      "packages": [
+        {
+          "package": {
+            "name": "yaml",
+            "version": "2.9.1",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/yaml@2.9.1?source=PUBLIC_REGISTRY"
+          }
+        }
+      ]
+    }
+  ],
+  "experimental_config": {
+    "licenses": {
+      "summary": false,
+      "allowlist": null
+    }
+  }
+}

@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:988a5f23-4c16-4371-a0c5-cc50376f3f51",
+  "serialNumber": "urn:uuid:deb46aac-ae10-4ec2-aba6-613a27c151bf",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-17T05:30:51.067Z",
+    "timestamp": "2026-12-17T05:43:14.195Z",
     "lifecycles": [
       {
         "phase": "pre-build"
@@ -34,7 +34,7 @@
       "externalReferences": [
         {
           "type": "vcs",
-          "url": "https://github.com/IntMainJhy/homework/tree/d541061d90f52a0844e8c59717cd73b240e72e5d"
+          "url": "https://github.com/IntMainJhy/homework/tree/96f894bdd33a33a8241b29b9580b5271ae6a986f"
         }
       ],
       "description": "岗位作业交接核对助手"

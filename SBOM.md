@@ -5,7 +5,7 @@
 | 应用 | `fde-fsg-production-handover-agent-demo` |
 | 应用版本 | `1.2.0` |
 | 清点日期 | 2026 年 12 月 17 日（北京时间） |
-| 源码基准 | [`d541061`](https://github.com/IntMainJhy/homework/tree/d541061d90f52a0844e8c59717cd73b240e72e5d) |
+| 源码基准 | [`96f894b`](https://github.com/IntMainJhy/homework/tree/96f894bdd33a33a8241b29b9580b5271ae6a986f) |
 | 机器可读清单 | [CycloneDX 1.5 JSON](sbom.cdx.json) |
 | 生成依据 | [应用清单](作业2/src/package.json) · [npm 锁文件](作业2/src/package-lock.json) · [部署说明](作业3/deploy/README.md) |
 
